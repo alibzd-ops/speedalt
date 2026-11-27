@@ -19,8 +19,12 @@ class AppStrings {
   // Dashboard & HUD
   String get hudModeTooltip => isTr ? 'HUD (Ön Cam Yansıtma) Modu' : 'HUD (Windshield Mirror) Mode';
   String get hudBannerText => isTr
-      ? 'HUD ÖN CAM YANSITMA AKTİF — Normal görünüm için dokunun'
-      : 'HUD WINDSHIELD MODE ACTIVE — Tap to exit';
+      ? 'ÖN CAM HUD MODU — Telefonu ön konsola yatırın'
+      : 'WINDSHIELD HUD MODE — Place phone flat on dashboard';
+  String get hudFlipVertical => isTr ? 'Ön Cam (Dikey Ayna)' : 'Windshield (Vertical)';
+  String get hudFlipHorizontal => isTr ? 'Yatay Ayna' : 'Horizontal Mirror';
+  String get hudRotateLandscape => isTr ? 'Yatay/Dikey' : 'Rotate 90°';
+  String get hudExit => isTr ? 'HUD Kapat' : 'Exit HUD';
   String get gpsRefreshLabel => isTr ? 'GPS Yenile' : 'Refresh GPS';
   String get gaugeAnalog => isTr ? 'Kadran' : 'Dial';
   String get gaugeDigital => isTr ? 'Dijital' : 'Digital';

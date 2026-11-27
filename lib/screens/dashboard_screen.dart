@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import '../models/trip_state.dart';
 import '../models/user_settings.dart';
 import '../providers/settings_provider.dart';
 import '../providers/trip_provider.dart';
+import '../utils/app_strings.dart';
 import '../utils/formatters.dart';
 import '../utils/unit_converter.dart';
 import '../widgets/altitude_display.dart';
@@ -13,7 +15,7 @@ import '../widgets/stat_card.dart';
 import '../widgets/telemetry_chart_card.dart';
 import '../widgets/trip_controls.dart';
 
-/// The primary Cockpit Dashboard screen of SpeedAlt with 240° gauge, HUD mirror mode, and real-time GPS telemetry.
+/// The primary Cockpit Dashboard screen of SpeedAlt with 240° gauge, true windshield HUD mirror mode, and real-time GPS telemetry.
 class DashboardScreen extends StatefulWidget {
   const DashboardScreen({super.key});
 
@@ -23,6 +25,10 @@ class DashboardScreen extends StatefulWidget {
 
 class _DashboardScreenState extends State<DashboardScreen> {
   bool _isHudMirrorMode = false;
+  // Optically, when a phone lies flat on the dashboard facing up toward an angled windshield,
+  // the reflection inverts top-to-bottom (flipY = true), NOT left-to-right!
+  bool _hudFlipVertical = true;
+  bool _hudLandscapeRotated = false;
 
   void _handleGpsResolution(BuildContext context, TripProvider tripProvider, SettingsProvider settingsProvider) {
     PermissionDialog.show(
@@ -48,175 +54,32 @@ class _DashboardScreenState extends State<DashboardScreen> {
     final gaugeStyle = settingsProvider.gaugeStyle;
 
     // Convert statistics for display
+    final currentSpeed = UnitConverter.convertSpeed(state.currentSpeedMs, speedUnit);
     final avgSpeed = UnitConverter.convertSpeed(state.averageSpeedMs, speedUnit);
     final maxSpeed = UnitConverter.convertSpeed(state.maxSpeedMs, speedUnit);
     final distance = UnitConverter.convertDistance(state.totalDistanceMeters, distanceUnit);
+    final altitude = state.currentAltitudeM != null
+        ? UnitConverter.convertAltitude(state.currentAltitudeM!, altitudeUnit)
+        : null;
     final durationText = Formatters.formatDuration(state.tripDuration);
 
-    Widget cockpitContent = SafeArea(
-      child: SingleChildScrollView(
-        physics: const AlwaysScrollableScrollPhysics(),
-        padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 10),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.center,
-          children: [
-            if (_isHudMirrorMode)
-              GestureDetector(
-                onTap: () => setState(() => _isHudMirrorMode = false),
-                child: Container(
-                  width: double.infinity,
-                  margin: const EdgeInsets.only(bottom: 10),
-                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                  decoration: BoxDecoration(
-                    color: const Color(0xFF00E5FF).withValues(alpha: 0.16),
-                    borderRadius: BorderRadius.circular(12),
-                    border: Border.all(color: const Color(0xFF00E5FF).withValues(alpha: 0.5)),
-                  ),
-                  child: Text(
-                    s.hudBannerText,
-                    textAlign: TextAlign.center,
-                    style: const TextStyle(
-                      color: Color(0xFF00E5FF),
-                      fontSize: 11,
-                      fontWeight: FontWeight.w800,
-                    ),
-                  ),
-                ),
-              ),
-
-            // 1. Real GPS Status Badge, Coordinates & GPS Refresh
-            GpsStatusBadge(
-              status: state.gpsStatus,
-              accuracyMeters: state.gpsAccuracyM,
-              latitude: state.latitude,
-              longitude: state.longitude,
-              altitudeUnit: altitudeUnit,
-              strings: s,
-              onStatusTap: state.gpsStatus.hasIssues
-                  ? () => _handleGpsResolution(context, tripProvider, settingsProvider)
-                  : null,
-              onRefreshGps: () => tripProvider.refreshGpsPosition(),
-            ),
-
-            const SizedBox(height: 14),
-
-            // 2. MAIN SPEEDOMETER (240° Analog Cockpit or Digital HUD)
-            SpeedDisplay(
-              currentSpeedMs: state.currentSpeedMs,
-              maxSpeedMs: state.maxSpeedMs,
-              unit: speedUnit,
-              isTracking: state.isTracking,
-              heading: state.heading,
-              accelerationMs2: state.accelerationMs2,
-              speedLimitInUnit: settingsProvider.activeSpeedLimitInSelectedUnit,
-              gaugeStyle: gaugeStyle,
-              strings: s,
-            ),
-
-            const SizedBox(height: 14),
-
-            // 3. ALTIMETER & ELEVATION GAIN DISPLAY
-            AltitudeDisplay(
-              altitudeMeters: state.currentAltitudeM,
-              accuracyMeters: state.altitudeAccuracyM,
-              minAltitudeMeters: state.minAltitudeM,
-              maxAltitudeMeters: state.maxAltitudeM,
-              elevationGainMeters: state.elevationGainMeters,
-              elevationLossMeters: state.elevationLossMeters,
-              unit: altitudeUnit,
-              strings: s,
-            ),
-
-            const SizedBox(height: 12),
-
-            // 4. LIVE DUAL TELEMETRY CHART (Speed & Altitude Sparkline)
-            TelemetryChartCard(
-              speedHistoryMs: state.speedHistoryMs,
-              altitudeHistoryM: state.altitudeHistoryM,
-              speedUnit: speedUnit,
-              altitudeUnit: altitudeUnit,
-              strings: s,
-            ),
-
-            const SizedBox(height: 12),
-
-            // 5. FOUR STATISTIC CARDS (Average, Max, Distance, Duration)
-            Row(
-              children: [
-                Expanded(
-                  child: StatCard(
-                    label: s.avgSpeed,
-                    value: Formatters.formatStatSpeed(avgSpeed),
-                    unit: speedUnit.label,
-                    icon: Icons.speed_rounded,
-                    iconColor: const Color(0xFF6366F1),
-                  ),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: StatCard(
-                    label: s.maxSpeed,
-                    value: Formatters.formatStatSpeed(maxSpeed),
-                    unit: speedUnit.label,
-                    icon: Icons.trending_up_rounded,
-                    iconColor: Colors.deepOrangeAccent,
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 12),
-            Row(
-              children: [
-                Expanded(
-                  child: StatCard(
-                    label: s.distance,
-                    value: Formatters.formatDistance(distance),
-                    unit: distanceUnit.label,
-                    icon: Icons.route_rounded,
-                    iconColor: const Color(0xFF10B981),
-                  ),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: StatCard(
-                    label: s.duration,
-                    value: durationText,
-                    icon: Icons.timer_outlined,
-                    iconColor: Colors.amber,
-                  ),
-                ),
-              ],
-            ),
-
-            const SizedBox(height: 16),
-
-            // 6. TRIP ACTION CONTROLS (START / PAUSE / STOP / RESET)
-            TripControls(
-              tripStatus: state.tripStatus,
-              strings: s,
-              onStart: () => tripProvider.startTrip(),
-              onPause: () => tripProvider.pauseTrip(),
-              onResume: () => tripProvider.resumeTrip(),
-              onStop: () => tripProvider.stopTrip(),
-              onReset: () => tripProvider.resetTrip(),
-            ),
-            const SizedBox(height: 8),
-          ],
-        ),
-      ),
-    );
-
     if (_isHudMirrorMode) {
-      cockpitContent = Transform.flip(
-        flipX: true,
-        child: cockpitContent,
+      return _buildDedicatedWindshieldHud(
+        context: context,
+        state: state,
+        s: s,
+        currentSpeed: currentSpeed,
+        altitude: altitude,
+        distance: distance,
+        speedUnit: speedUnit,
+        altitudeUnit: altitudeUnit,
+        distanceUnit: distanceUnit,
+        speedLimit: settingsProvider.activeSpeedLimitInSelectedUnit,
       );
     }
 
     return Scaffold(
-      backgroundColor: _isHudMirrorMode ? Colors.black : null,
       appBar: AppBar(
-        backgroundColor: _isHudMirrorMode ? Colors.black : null,
         title: Text(
           s.appTitle,
           style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800),
@@ -240,14 +103,11 @@ class _DashboardScreenState extends State<DashboardScreen> {
           ),
           // Windshield HUD Mirror Reflection Toggle
           IconButton(
-            icon: Icon(
-              Icons.flip_rounded,
-              color: _isHudMirrorMode ? const Color(0xFF00E5FF) : null,
-            ),
+            icon: const Icon(Icons.flip_rounded),
             tooltip: s.hudModeTooltip,
             onPressed: () {
               setState(() {
-                _isHudMirrorMode = !_isHudMirrorMode;
+                _isHudMirrorMode = true;
               });
             },
           ),
@@ -259,7 +119,404 @@ class _DashboardScreenState extends State<DashboardScreen> {
             ),
         ],
       ),
-      body: cockpitContent,
+      body: SafeArea(
+        child: SingleChildScrollView(
+          physics: const AlwaysScrollableScrollPhysics(),
+          padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 10),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.center,
+            children: [
+              // 1. Real GPS Status Badge, Coordinates & GPS Refresh
+              GpsStatusBadge(
+                status: state.gpsStatus,
+                accuracyMeters: state.gpsAccuracyM,
+                latitude: state.latitude,
+                longitude: state.longitude,
+                altitudeUnit: altitudeUnit,
+                strings: s,
+                onStatusTap: state.gpsStatus.hasIssues
+                    ? () => _handleGpsResolution(context, tripProvider, settingsProvider)
+                    : null,
+                onRefreshGps: () => tripProvider.refreshGpsPosition(),
+              ),
+
+              const SizedBox(height: 12),
+
+              // 2. MAIN SPEEDOMETER (240° Analog Cockpit or Digital HUD)
+              SpeedDisplay(
+                currentSpeedMs: state.currentSpeedMs,
+                maxSpeedMs: state.maxSpeedMs,
+                unit: speedUnit,
+                isTracking: state.isTracking,
+                heading: state.heading,
+                accelerationMs2: state.accelerationMs2,
+                speedLimitInUnit: settingsProvider.activeSpeedLimitInSelectedUnit,
+                gaugeStyle: gaugeStyle,
+                strings: s,
+              ),
+
+              const SizedBox(height: 12),
+
+              // 3. ALTIMETER & ELEVATION GAIN DISPLAY
+              AltitudeDisplay(
+                altitudeMeters: state.currentAltitudeM,
+                accuracyMeters: state.altitudeAccuracyM,
+                minAltitudeMeters: state.minAltitudeM,
+                maxAltitudeMeters: state.maxAltitudeM,
+                elevationGainMeters: state.elevationGainMeters,
+                elevationLossMeters: state.elevationLossMeters,
+                unit: altitudeUnit,
+                strings: s,
+              ),
+
+              const SizedBox(height: 12),
+
+              // 4. TRIP ACTION CONTROLS (START / PAUSE / STOP / RESET) — Directly below Altitude for instant visibility!
+              TripControls(
+                tripStatus: state.tripStatus,
+                strings: s,
+                onStart: () => tripProvider.startTrip(),
+                onPause: () => tripProvider.pauseTrip(),
+                onResume: () => tripProvider.resumeTrip(),
+                onStop: () => tripProvider.stopTrip(),
+                onReset: () => tripProvider.resetTrip(),
+              ),
+
+              const SizedBox(height: 14),
+
+              // 5. FOUR STATISTIC CARDS (Average, Max, Distance, Duration)
+              Row(
+                children: [
+                  Expanded(
+                    child: StatCard(
+                      label: s.avgSpeed,
+                      value: Formatters.formatStatSpeed(avgSpeed),
+                      unit: speedUnit.label,
+                      icon: Icons.speed_rounded,
+                      iconColor: const Color(0xFF6366F1),
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: StatCard(
+                      label: s.maxSpeed,
+                      value: Formatters.formatStatSpeed(maxSpeed),
+                      unit: speedUnit.label,
+                      icon: Icons.trending_up_rounded,
+                      iconColor: Colors.deepOrangeAccent,
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 12),
+              Row(
+                children: [
+                  Expanded(
+                    child: StatCard(
+                      label: s.distance,
+                      value: Formatters.formatDistance(distance),
+                      unit: distanceUnit.label,
+                      icon: Icons.route_rounded,
+                      iconColor: const Color(0xFF10B981),
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: StatCard(
+                      label: s.duration,
+                      value: durationText,
+                      icon: Icons.timer_outlined,
+                      iconColor: Colors.amber,
+                    ),
+                  ),
+                ],
+              ),
+
+              const SizedBox(height: 12),
+
+              // 6. LIVE DUAL TELEMETRY CHART (Speed & Altitude Sparkline)
+              TelemetryChartCard(
+                speedHistoryMs: state.speedHistoryMs,
+                altitudeHistoryM: state.altitudeHistoryM,
+                speedUnit: speedUnit,
+                altitudeUnit: altitudeUnit,
+                strings: s,
+              ),
+
+              const SizedBox(height: 8),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  /// Dedicated pitch-black OLED Windshield Projector (HUD) screen with optically accurate vertical reflection (`flipY: true`).
+  Widget _buildDedicatedWindshieldHud({
+    required BuildContext context,
+    required TripState state,
+    required AppStrings s,
+    required double currentSpeed,
+    required double? altitude,
+    required double distance,
+    required SpeedUnit speedUnit,
+    required AltitudeUnit altitudeUnit,
+    required DistanceUnit distanceUnit,
+    required double? speedLimit,
+  }) {
+    final isOverLimit = speedLimit != null && speedLimit > 0 && currentSpeed > speedLimit;
+    final hudColor = isOverLimit ? const Color(0xFFFF3B5C) : const Color(0xFF00FFCC);
+    final speedText = Formatters.formatSpeed(currentSpeed);
+    final altText = Formatters.formatAltitude(altitude);
+    final distText = Formatters.formatDistance(distance);
+    final headingText = s.formatHeadingCardinal(state.heading);
+
+    Widget hudProjection = Column(
+      mainAxisAlignment: MainAxisAlignment.center,
+      children: [
+        // Top Compass & Speed Limit strip
+        Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(Icons.explore_rounded, color: hudColor, size: 24),
+            const SizedBox(width: 8),
+            Text(
+              headingText,
+              style: TextStyle(
+                color: hudColor,
+                fontSize: 24,
+                fontWeight: FontWeight.w900,
+                letterSpacing: 1.2,
+                fontFeatures: const [FontFeature.tabularFigures()],
+              ),
+            ),
+            if (speedLimit != null && speedLimit > 0) ...[
+              const SizedBox(width: 24),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(20),
+                  border: Border.all(
+                    color: isOverLimit ? const Color(0xFFFF3B5C) : Colors.amberAccent,
+                    width: 2.5,
+                  ),
+                ),
+                child: Text(
+                  '${s.speedLimitLabel}: ${speedLimit.round()}',
+                  style: TextStyle(
+                    color: isOverLimit ? const Color(0xFFFF3B5C) : Colors.amberAccent,
+                    fontSize: 18,
+                    fontWeight: FontWeight.w900,
+                  ),
+                ),
+              ),
+            ],
+          ],
+        ),
+
+        const SizedBox(height: 12),
+
+        // GIANT HUD SPEED READOUT
+        FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            crossAxisAlignment: CrossAxisAlignment.baseline,
+            textBaseline: TextBaseline.alphabetic,
+            children: [
+              Text(
+                speedText,
+                style: TextStyle(
+                  fontSize: _hudLandscapeRotated ? 175 : 148,
+                  fontWeight: FontWeight.w900,
+                  height: 0.92,
+                  letterSpacing: -5,
+                  color: hudColor,
+                  fontFeatures: const [FontFeature.tabularFigures()],
+                  shadows: [
+                    Shadow(
+                      color: hudColor.withValues(alpha: 0.65),
+                      blurRadius: 28,
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 12),
+              Text(
+                speedUnit.label.toUpperCase(),
+                style: TextStyle(
+                  fontSize: 28,
+                  fontWeight: FontWeight.w900,
+                  color: hudColor.withValues(alpha: 0.85),
+                  letterSpacing: 1.5,
+                ),
+              ),
+            ],
+          ),
+        ),
+
+        const SizedBox(height: 20),
+
+        // Bottom Altitude & Distance High-Contrast Strip
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+          children: [
+            Column(
+              children: [
+                Text(
+                  s.mapAltitude,
+                  style: const TextStyle(
+                    color: Color(0xFF10B981),
+                    fontSize: 13,
+                    fontWeight: FontWeight.w800,
+                    letterSpacing: 2.0,
+                  ),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  '$altText ${altitudeUnit.label}',
+                  style: const TextStyle(
+                    color: Color(0xFF10B981),
+                    fontSize: 34,
+                    fontWeight: FontWeight.w900,
+                    fontFeatures: [FontFeature.tabularFigures()],
+                  ),
+                ),
+              ],
+            ),
+            Container(width: 2, height: 48, color: Colors.white24),
+            Column(
+              children: [
+                Text(
+                  s.mapDistance,
+                  style: const TextStyle(
+                    color: Colors.amberAccent,
+                    fontSize: 13,
+                    fontWeight: FontWeight.w800,
+                    letterSpacing: 2.0,
+                  ),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  '$distText ${distanceUnit.label}',
+                  style: const TextStyle(
+                    color: Colors.amberAccent,
+                    fontSize: 34,
+                    fontWeight: FontWeight.w900,
+                    fontFeatures: [FontFeature.tabularFigures()],
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ),
+      ],
+    );
+
+    if (_hudLandscapeRotated) {
+      hudProjection = RotatedBox(
+        quarterTurns: 1,
+        child: hudProjection,
+      );
+    }
+
+    // Apply optically accurate mirror reflection:
+    // _hudFlipVertical == true -> flipY: true (Standard windshield reflection when phone lies flat on dashboard)
+    // _hudFlipVertical == false -> flipX: true (Horizontal mirror option)
+    hudProjection = Transform.flip(
+      flipY: _hudFlipVertical,
+      flipX: !_hudFlipVertical,
+      child: hudProjection,
+    );
+
+    return Scaffold(
+      backgroundColor: Colors.black,
+      body: SafeArea(
+        child: Column(
+          children: [
+            // Non-mirrored top control bar so the driver can read & switch reflection axis or exit HUD easily
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  // Flip Axis Toggle (Dikey Ön Cam Yansıtma vs Yatay Ayna)
+                  OutlinedButton.icon(
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: const Color(0xFF00FFCC),
+                      side: const BorderSide(color: Color(0xFF00FFCC), width: 1.2),
+                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                    ),
+                    onPressed: () {
+                      setState(() {
+                        _hudFlipVertical = !_hudFlipVertical;
+                      });
+                    },
+                    icon: Icon(
+                      _hudFlipVertical ? Icons.swap_vert_rounded : Icons.swap_horiz_rounded,
+                      size: 18,
+                    ),
+                    label: Text(
+                      _hudFlipVertical ? s.hudFlipVertical : s.hudFlipHorizontal,
+                      style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w800),
+                    ),
+                  ),
+
+                  // 90° Landscape Rotation Toggle
+                  OutlinedButton.icon(
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: Colors.white70,
+                      side: const BorderSide(color: Colors.white24),
+                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                    ),
+                    onPressed: () {
+                      setState(() {
+                        _hudLandscapeRotated = !_hudLandscapeRotated;
+                      });
+                    },
+                    icon: const Icon(Icons.screen_rotation_rounded, size: 16),
+                    label: Text(
+                      s.hudRotateLandscape,
+                      style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700),
+                    ),
+                  ),
+
+                  // Exit HUD Mode
+                  FilledButton.icon(
+                    style: FilledButton.styleFrom(
+                      backgroundColor: Colors.redAccent.withValues(alpha: 0.25),
+                      foregroundColor: Colors.redAccent,
+                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                    ),
+                    onPressed: () {
+                      setState(() {
+                        _isHudMirrorMode = false;
+                      });
+                    },
+                    icon: const Icon(Icons.close_rounded, size: 18),
+                    label: Text(
+                      s.hudExit,
+                      style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w800),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+
+            // Mirrored High-Brightness OLED Projection Area
+            Expanded(
+              child: GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onDoubleTap: () => setState(() => _isHudMirrorMode = false),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+                  child: Center(child: hudProjection),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
     );
   }
 }
