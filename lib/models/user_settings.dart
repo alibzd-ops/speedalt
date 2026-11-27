@@ -21,6 +21,23 @@ enum GpsSmoothing {
   const GpsSmoothing(this.label, this.accuracyThresholdMeters, this.stationaryCutoffMs);
 }
 
+enum AppLanguage {
+  tr('Türkçe', 'tr'),
+  en('English', 'en');
+
+  final String label;
+  final String code;
+  const AppLanguage(this.label, this.code);
+}
+
+enum GaugeStyle {
+  analogCockpit('Analog'),
+  digitalHud('Digital');
+
+  final String label;
+  const GaugeStyle(this.label);
+}
+
 /// Immutable user settings model.
 class UserSettings {
   final SpeedUnit speedUnit;
@@ -29,14 +46,22 @@ class UserSettings {
   final AppThemeMode themeMode;
   final bool keepScreenAwake;
   final GpsSmoothing gpsSmoothing;
+  final AppLanguage language;
+  final GaugeStyle gaugeStyle;
+  final int speedLimitKmh; // 0 = disabled, otherwise threshold in km/h (converted automatically if mph)
+  final bool hapticAlerts;
 
   const UserSettings({
     this.speedUnit = SpeedUnit.kmh,
     this.altitudeUnit = AltitudeUnit.meters,
     this.distanceUnit = DistanceUnit.kilometers,
-    this.themeMode = AppThemeMode.system,
+    this.themeMode = AppThemeMode.dark,
     this.keepScreenAwake = true,
     this.gpsSmoothing = GpsSmoothing.normal,
+    this.language = AppLanguage.tr,
+    this.gaugeStyle = GaugeStyle.analogCockpit,
+    this.speedLimitKmh = 120,
+    this.hapticAlerts = true,
   });
 
   UserSettings copyWith({
@@ -46,6 +71,10 @@ class UserSettings {
     AppThemeMode? themeMode,
     bool? keepScreenAwake,
     GpsSmoothing? gpsSmoothing,
+    AppLanguage? language,
+    GaugeStyle? gaugeStyle,
+    int? speedLimitKmh,
+    bool? hapticAlerts,
   }) {
     return UserSettings(
       speedUnit: speedUnit ?? this.speedUnit,
@@ -54,6 +83,10 @@ class UserSettings {
       themeMode: themeMode ?? this.themeMode,
       keepScreenAwake: keepScreenAwake ?? this.keepScreenAwake,
       gpsSmoothing: gpsSmoothing ?? this.gpsSmoothing,
+      language: language ?? this.language,
+      gaugeStyle: gaugeStyle ?? this.gaugeStyle,
+      speedLimitKmh: speedLimitKmh ?? this.speedLimitKmh,
+      hapticAlerts: hapticAlerts ?? this.hapticAlerts,
     );
   }
 }

@@ -1,16 +1,20 @@
 import 'package:flutter/material.dart';
 import '../models/gps_status.dart';
+import '../models/user_settings.dart';
+import '../utils/app_strings.dart';
 import '../utils/formatters.dart';
 import '../utils/unit_converter.dart';
 
-/// Displays GPS connectivity status badge, accuracy, and current latitude/longitude coordinates.
+/// Displays real-time GPS connectivity status badge, accuracy, refresh button, and latitude/longitude coordinates.
 class GpsStatusBadge extends StatelessWidget {
   final GpsStatus status;
   final double? accuracyMeters;
   final double? latitude;
   final double? longitude;
   final AltitudeUnit altitudeUnit;
+  final AppStrings strings;
   final VoidCallback? onStatusTap;
+  final VoidCallback? onRefreshGps;
 
   const GpsStatusBadge({
     super.key,
@@ -19,7 +23,9 @@ class GpsStatusBadge extends StatelessWidget {
     required this.latitude,
     required this.longitude,
     required this.altitudeUnit,
+    this.strings = const AppStrings(AppLanguage.tr),
     this.onStatusTap,
+    this.onRefreshGps,
   });
 
   @override
@@ -35,7 +41,7 @@ class GpsStatusBadge extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
       decoration: BoxDecoration(
         color: isDark ? const Color(0xFF161B22) : Colors.white,
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: BorderRadius.circular(16),
         border: Border.all(
           color: isDark
               ? Colors.white.withValues(alpha: 0.08)
@@ -49,63 +55,67 @@ class GpsStatusBadge extends StatelessWidget {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              // Status chip (tappable if issue exists to prompt permissions/settings)
-              InkWell(
-                onTap: onStatusTap,
-                borderRadius: BorderRadius.circular(20),
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Container(
-                        width: 8,
-                        height: 8,
-                        decoration: BoxDecoration(
-                          shape: BoxShape.circle,
-                          color: status.color,
-                          boxShadow: [
-                            BoxShadow(
-                              color: status.color.withValues(alpha: 0.5),
-                              blurRadius: 6,
-                              spreadRadius: 1,
+              // Status chip
+              Flexible(
+                child: InkWell(
+                  onTap: onStatusTap ?? onRefreshGps,
+                  borderRadius: BorderRadius.circular(20),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Container(
+                          width: 8,
+                          height: 8,
+                          decoration: BoxDecoration(
+                            shape: BoxShape.circle,
+                            color: status.color,
+                            boxShadow: [
+                              BoxShadow(
+                                color: status.color.withValues(alpha: 0.55),
+                                blurRadius: 6,
+                                spreadRadius: 1,
+                              ),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        Flexible(
+                          child: Text(
+                            strings.gpsStatusLabel(status),
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.w700,
+                              color: isDark ? Colors.white70 : const Color(0xFF334155),
                             ),
-                          ],
+                          ),
                         ),
-                      ),
-                      const SizedBox(width: 8),
-                      Text(
-                        status.label,
-                        style: TextStyle(
-                          fontSize: 12,
-                          fontWeight: FontWeight.w600,
-                          color: isDark ? Colors.white70 : const Color(0xFF334155),
-                        ),
-                      ),
-                      if (status.hasIssues) ...[
-                        const SizedBox(width: 4),
-                        Icon(Icons.arrow_forward_ios_rounded, size: 10, color: status.color),
+                        if (status.hasIssues) ...[
+                          const SizedBox(width: 4),
+                          Icon(Icons.arrow_forward_ios_rounded, size: 10, color: status.color),
+                        ],
                       ],
-                    ],
+                    ),
                   ),
                 ),
               ),
 
-              // Accuracy
               Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   Icon(
                     Icons.my_location_rounded,
-                    size: 14,
+                    size: 13,
                     color: isDark ? const Color(0xFF94A3B8) : const Color(0xFF64748B),
                   ),
                   const SizedBox(width: 4),
                   Text(
-                    'GPS Accuracy: $formattedAccuracy',
+                    '${strings.gpsAccuracyPrefix}: $formattedAccuracy',
                     style: TextStyle(
                       fontSize: 11,
-                      fontWeight: FontWeight.w500,
+                      fontWeight: FontWeight.w600,
                       color: isDark ? const Color(0xFF94A3B8) : const Color(0xFF64748B),
                     ),
                   ),
@@ -116,7 +126,7 @@ class GpsStatusBadge extends StatelessWidget {
 
           const Divider(height: 12, thickness: 0.5),
 
-          // Coordinates Row (Latitude & Longitude)
+          // Coordinates Row + Real GPS Refresh Action
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
@@ -130,7 +140,7 @@ class GpsStatusBadge extends StatelessWidget {
                   ),
                   const SizedBox(width: 4),
                   Text(
-                    'Lat: $formattedLat',
+                    '${strings.latitudeShort}: $formattedLat   ${strings.longitudeShort}: $formattedLon',
                     style: TextStyle(
                       fontSize: 11,
                       fontFamily: 'monospace',
@@ -139,14 +149,40 @@ class GpsStatusBadge extends StatelessWidget {
                   ),
                 ],
               ),
-              Text(
-                'Lon: $formattedLon',
-                style: TextStyle(
-                  fontSize: 11,
-                  fontFamily: 'monospace',
-                  color: isDark ? const Color(0xFF94A3B8) : const Color(0xFF64748B),
+              if (onRefreshGps != null)
+                InkWell(
+                  onTap: onRefreshGps,
+                  borderRadius: BorderRadius.circular(12),
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                    decoration: BoxDecoration(
+                      color: isDark ? Colors.white.withValues(alpha: 0.06) : Colors.grey.shade100,
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(
+                        color: isDark ? Colors.white24 : Colors.grey.shade300,
+                      ),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(
+                          Icons.gps_fixed_rounded,
+                          size: 12,
+                          color: isDark ? const Color(0xFF00E5FF) : const Color(0xFF0284C7),
+                        ),
+                        const SizedBox(width: 4),
+                        Text(
+                          strings.gpsRefreshLabel,
+                          style: TextStyle(
+                            fontSize: 10,
+                            fontWeight: FontWeight.w700,
+                            color: isDark ? Colors.white70 : const Color(0xFF475569),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
                 ),
-              ),
             ],
           ),
         ],

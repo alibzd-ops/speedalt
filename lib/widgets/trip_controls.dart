@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import '../models/trip_state.dart';
+import '../models/user_settings.dart';
+import '../utils/app_strings.dart';
 
 /// Primary action controls at the bottom of the dashboard (START, PAUSE, STOP, RESUME, RESET).
 class TripControls extends StatelessWidget {
@@ -9,6 +11,7 @@ class TripControls extends StatelessWidget {
   final VoidCallback onResume;
   final VoidCallback onStop;
   final VoidCallback onReset;
+  final AppStrings strings;
 
   const TripControls({
     super.key,
@@ -18,6 +21,7 @@ class TripControls extends StatelessWidget {
     required this.onResume,
     required this.onStop,
     required this.onReset,
+    this.strings = const AppStrings(AppLanguage.tr),
   });
 
   Future<void> _confirmReset(BuildContext context) async {
@@ -25,25 +29,25 @@ class TripControls extends StatelessWidget {
       context: context,
       builder: (ctx) => AlertDialog(
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-        title: const Text(
-          'Reset current trip data?',
-          style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
+        title: Text(
+          strings.resetDialogTitle,
+          style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
         ),
-        content: const Text(
-          'This will clear your current distance, duration, and maximum speed readings.',
-          style: TextStyle(fontSize: 14),
+        content: Text(
+          strings.resetDialogContent,
+          style: const TextStyle(fontSize: 14),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(ctx).pop(false),
-            child: const Text('Cancel'),
+            child: Text(strings.cancel),
           ),
           FilledButton(
             style: FilledButton.styleFrom(
               backgroundColor: Colors.redAccent,
             ),
             onPressed: () => Navigator.of(ctx).pop(true),
-            child: const Text('Reset'),
+            child: Text(strings.confirmReset),
           ),
         ],
       ),
@@ -61,10 +65,9 @@ class TripControls extends StatelessWidget {
 
     switch (tripStatus) {
       case TripStatus.idle:
-        // Large Primary START button
         return SizedBox(
           width: double.infinity,
-          height: 60,
+          height: 58,
           child: FilledButton.icon(
             style: FilledButton.styleFrom(
               backgroundColor: isDark ? const Color(0xFF00E5FF) : const Color(0xFF0284C7),
@@ -74,11 +77,11 @@ class TripControls extends StatelessWidget {
             ),
             onPressed: onStart,
             icon: const Icon(Icons.play_arrow_rounded, size: 28),
-            label: const Text(
-              'START',
-              style: TextStyle(
-                fontSize: 18,
-                fontWeight: FontWeight.w800,
+            label: Text(
+              strings.startTrip,
+              style: const TextStyle(
+                fontSize: 17,
+                fontWeight: FontWeight.w900,
                 letterSpacing: 1.0,
               ),
             ),
@@ -86,7 +89,6 @@ class TripControls extends StatelessWidget {
         );
 
       case TripStatus.running:
-        // Dual controls: PAUSE & STOP
         return Row(
           children: [
             Expanded(
@@ -100,9 +102,9 @@ class TripControls extends StatelessWidget {
                   ),
                   onPressed: onPause,
                   icon: const Icon(Icons.pause_rounded, size: 24),
-                  label: const Text(
-                    'PAUSE',
-                    style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
+                  label: Text(
+                    strings.pauseTrip,
+                    style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800),
                   ),
                 ),
               ),
@@ -119,9 +121,9 @@ class TripControls extends StatelessWidget {
                   ),
                   onPressed: onStop,
                   icon: const Icon(Icons.stop_rounded, size: 24),
-                  label: const Text(
-                    'STOP',
-                    style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
+                  label: Text(
+                    strings.stopTrip,
+                    style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800),
                   ),
                 ),
               ),
@@ -130,7 +132,6 @@ class TripControls extends StatelessWidget {
         );
 
       case TripStatus.paused:
-        // Dual controls: RESUME & STOP
         return Row(
           children: [
             Expanded(
@@ -144,9 +145,9 @@ class TripControls extends StatelessWidget {
                   ),
                   onPressed: onResume,
                   icon: const Icon(Icons.play_arrow_rounded, size: 24),
-                  label: const Text(
-                    'RESUME',
-                    style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
+                  label: Text(
+                    strings.resumeTrip,
+                    style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800),
                   ),
                 ),
               ),
@@ -163,9 +164,9 @@ class TripControls extends StatelessWidget {
                   ),
                   onPressed: onStop,
                   icon: const Icon(Icons.stop_rounded, size: 24),
-                  label: const Text(
-                    'STOP',
-                    style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
+                  label: Text(
+                    strings.stopTrip,
+                    style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800),
                   ),
                 ),
               ),
@@ -174,7 +175,6 @@ class TripControls extends StatelessWidget {
         );
 
       case TripStatus.stopped:
-        // After STOP: Keep frozen statistics and provide RESET button
         return SizedBox(
           width: double.infinity,
           height: 56,
@@ -182,18 +182,18 @@ class TripControls extends StatelessWidget {
             style: OutlinedButton.styleFrom(
               foregroundColor: isDark ? Colors.white : const Color(0xFF0F172A),
               side: BorderSide(
-                color: isDark ? Colors.white38 : Colors.grey.shade400,
+                color: isDark ? const Color(0xFF00E5FF) : const Color(0xFF0284C7),
                 width: 1.5,
               ),
               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
             ),
             onPressed: () => _confirmReset(context),
             icon: const Icon(Icons.refresh_rounded, size: 24),
-            label: const Text(
-              'RESET TRIP',
-              style: TextStyle(
-                fontSize: 16,
-                fontWeight: FontWeight.w700,
+            label: Text(
+              strings.resetTrip,
+              style: const TextStyle(
+                fontSize: 15,
+                fontWeight: FontWeight.w800,
                 letterSpacing: 0.5,
               ),
             ),

@@ -30,7 +30,7 @@ class FilteredLocationData {
   });
 }
 
-/// Service managing GPS permissions, location streams, and strict data quality filtering.
+/// Service managing GPS permissions, initial position lock, location streams, and strict data quality filtering.
 class LocationService {
   // Max realistic speed threshold: ~500 km/h (138.8 m/s) to drop absurd GPS teleportation spikes.
   static const double maxRealisticSpeedMs = 138.8;
@@ -85,6 +85,29 @@ class LocationService {
     return await Geolocator.openAppSettings();
   }
 
+  /// Obtains an immediate initial GPS position so the user sees their coordinates, map location, and altitude without delay.
+  Future<Position?> getInitialPosition() async {
+    try {
+      final lastKnown = await Geolocator.getLastKnownPosition();
+      if (lastKnown != null) {
+        return lastKnown;
+      }
+    } catch (_) {
+      // getLastKnownPosition is not supported on all platforms (e.g. Web)
+    }
+
+    try {
+      return await Geolocator.getCurrentPosition(
+        locationSettings: const LocationSettings(
+          accuracy: LocationAccuracy.bestForNavigation,
+          timeLimit: Duration(seconds: 8),
+        ),
+      );
+    } catch (_) {
+      return null;
+    }
+  }
+
   /// Creates a responsive, high-accuracy position stream.
   Stream<Position> getPositionStream() {
     const locationSettings = LocationSettings(
@@ -95,6 +118,8 @@ class LocationService {
   }
 
   /// Filters and validates raw GPS readings according to user settings and physics heuristics.
+  /// Always returns valid coordinates when latitude/longitude are valid so the map and altimeter stay live,
+  /// while zeroing out speed/distance noise if horizontal accuracy exceeds the threshold.
   FilteredLocationData? processPosition(
     Position position,
     GpsSmoothing smoothing,
@@ -103,16 +128,33 @@ class LocationService {
     final accuracy = position.accuracy;
 
     // Reject positions with impossible coordinates
-    if (position.latitude < -90.0 ||
+    if (position.latitude.isNaN ||
+        position.longitude.isNaN ||
+        position.latitude < -90.0 ||
         position.latitude > 90.0 ||
         position.longitude < -180.0 ||
         position.longitude > 180.0) {
       return null;
     }
 
-    // Reject readings where accuracy is worse than threshold
-    if (accuracy > smoothing.accuracyThresholdMeters) {
-      return null;
+    // If horizontal accuracy is worse than threshold, still deliver coordinates and altitude
+    // for map & altimeter display, but do not accumulate noisy speed or distance.
+    final isHighPrecisionFix = accuracy <= smoothing.accuracyThresholdMeters;
+    if (!isHighPrecisionFix) {
+      return FilteredLocationData(
+        currentSpeedMs: _lastFilteredSpeedMs * 0.5 < smoothing.stationaryCutoffMs
+            ? 0.0
+            : _lastFilteredSpeedMs * 0.5,
+        altitudeM: (position.altitude.isNaN || position.altitude == 0.0) ? null : position.altitude,
+        altitudeAccuracyM: position.altitudeAccuracy > 0 ? position.altitudeAccuracy : null,
+        distanceDeltaMeters: 0.0,
+        latitude: position.latitude,
+        longitude: position.longitude,
+        accuracyMeters: accuracy,
+        isStationary: true,
+        isValidForMaxSpeed: false,
+        timestamp: now,
+      );
     }
 
     double rawSpeed = position.speed;
@@ -143,13 +185,11 @@ class LocationService {
     } else if (_lastTimestamp != null && timeDelta > 0.1) {
       final acceleration = (rawSpeed - _lastFilteredSpeedMs).abs() / timeDelta;
       if (acceleration > maxRealisticAccelerationMs2 && rawSpeed > 10.0) {
-        // Unrealistic acceleration jump
         isSpike = true;
       }
     }
 
     if (isSpike) {
-      // Retain previous filtered speed, don't allow spike to pollute stats
       rawSpeed = _lastFilteredSpeedMs;
     }
 
@@ -157,7 +197,7 @@ class LocationService {
     final isStationary = rawSpeed < smoothing.stationaryCutoffMs;
     final double finalSpeed = isStationary ? 0.0 : rawSpeed;
 
-    // Smooth speed slightly using simple weighted average for needle/number stability
+    // Smooth speed using weighted average for needle/number stability
     final double smoothedSpeed = isStationary
         ? 0.0
         : (_lastFilteredSpeedMs * 0.3 + finalSpeed * 0.7);
@@ -182,12 +222,11 @@ class LocationService {
     _lastFilteredSpeedMs = smoothedSpeed;
     _lastTimestamp = now;
 
-    // Allow maximum speed update only if reading is reliable and not a spike
-    final bool isValidForMax = !isSpike && accuracy <= smoothing.accuracyThresholdMeters;
+    final bool isValidForMax = !isSpike && isHighPrecisionFix;
 
     return FilteredLocationData(
       currentSpeedMs: smoothedSpeed,
-      altitudeM: position.altitude.isNaN ? null : position.altitude,
+      altitudeM: (position.altitude.isNaN || position.altitude == 0.0) ? null : position.altitude,
       altitudeAccuracyM: position.altitudeAccuracy > 0 ? position.altitudeAccuracy : null,
       distanceDeltaMeters: distanceDelta,
       latitude: position.latitude,

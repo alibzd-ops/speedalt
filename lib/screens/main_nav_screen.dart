@@ -1,7 +1,10 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+import '../providers/settings_provider.dart';
 import '../widgets/banner_ad_widget.dart';
 import 'about_screen.dart';
 import 'dashboard_screen.dart';
+import 'history_screen.dart';
 import 'map_screen.dart';
 import 'settings_screen.dart';
 
@@ -19,12 +22,15 @@ class _MainNavScreenState extends State<MainNavScreen> {
   final List<Widget> _screens = const [
     DashboardScreen(),
     MapScreen(),
+    HistoryScreen(),
     SettingsScreen(),
     AboutScreen(),
   ];
 
   @override
   Widget build(BuildContext context) {
+    final s = context.watch<SettingsProvider>().strings;
+
     return Scaffold(
       body: IndexedStack(
         index: _currentIndex,
@@ -42,30 +48,34 @@ class _MainNavScreenState extends State<MainNavScreen> {
                   _currentIndex = index;
                 });
               },
-              destinations: const [
+              destinations: [
                 NavigationDestination(
-                  icon: Icon(Icons.speed_outlined),
-                  selectedIcon: Icon(Icons.speed_rounded),
-                  label: 'Gösterge',
+                  icon: const Icon(Icons.speed_outlined),
+                  selectedIcon: const Icon(Icons.speed_rounded),
+                  label: s.navDashboard,
                 ),
                 NavigationDestination(
-                  icon: Icon(Icons.map_outlined),
-                  selectedIcon: Icon(Icons.map_rounded),
-                  label: 'Harita',
+                  icon: const Icon(Icons.map_outlined),
+                  selectedIcon: const Icon(Icons.map_rounded),
+                  label: s.navMap,
                 ),
                 NavigationDestination(
-                  icon: Icon(Icons.tune_outlined),
-                  selectedIcon: Icon(Icons.tune_rounded),
-                  label: 'Ayarlar',
+                  icon: const Icon(Icons.history_outlined),
+                  selectedIcon: const Icon(Icons.history_rounded),
+                  label: s.navHistory,
                 ),
                 NavigationDestination(
-                  icon: Icon(Icons.info_outline_rounded),
-                  selectedIcon: Icon(Icons.info_rounded),
-                  label: 'Hakkında',
+                  icon: const Icon(Icons.tune_outlined),
+                  selectedIcon: const Icon(Icons.tune_rounded),
+                  label: s.navSettings,
+                ),
+                NavigationDestination(
+                  icon: const Icon(Icons.info_outline_rounded),
+                  selectedIcon: const Icon(Icons.info_rounded),
+                  label: s.navAbout,
                 ),
               ],
             ),
-            // Persistent bottom banner ad
             const BannerAdWidget(),
           ],
         ),

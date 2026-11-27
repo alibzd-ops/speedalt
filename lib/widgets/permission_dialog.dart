@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import '../models/gps_status.dart';
+import '../models/user_settings.dart';
+import '../utils/app_strings.dart';
 
 /// Modal dialog providing user-friendly location permission rationale and resolution actions.
 class PermissionDialog extends StatelessWidget {
@@ -7,6 +9,7 @@ class PermissionDialog extends StatelessWidget {
   final VoidCallback onRequestPermission;
   final VoidCallback onOpenLocationSettings;
   final VoidCallback onOpenAppSettings;
+  final AppStrings strings;
 
   const PermissionDialog({
     super.key,
@@ -14,6 +17,7 @@ class PermissionDialog extends StatelessWidget {
     required this.onRequestPermission,
     required this.onOpenLocationSettings,
     required this.onOpenAppSettings,
+    this.strings = const AppStrings(AppLanguage.tr),
   });
 
   /// Displays the rationale or resolution modal.
@@ -23,11 +27,13 @@ class PermissionDialog extends StatelessWidget {
     required VoidCallback onRequestPermission,
     required VoidCallback onOpenLocationSettings,
     required VoidCallback onOpenAppSettings,
+    AppStrings strings = const AppStrings(AppLanguage.tr),
   }) {
     return showDialog(
       context: context,
       builder: (ctx) => PermissionDialog(
         status: status,
+        strings: strings,
         onRequestPermission: () {
           Navigator.of(ctx).pop();
           onRequestPermission();
@@ -46,32 +52,19 @@ class PermissionDialog extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    String title = 'Location Permission';
-    String message =
-        'SpeedAlt uses your location to calculate speed, altitude and travelled distance.';
-    String primaryButtonText = 'Allow Location';
+    final title = strings.permissionTitle(status);
+    final message = strings.permissionMessage(status);
+    final primaryButtonText = strings.permissionButton(status);
     VoidCallback primaryAction = onRequestPermission;
     IconData icon = Icons.location_on_rounded;
 
     if (status == GpsStatus.disabled) {
-      title = 'Location Services Disabled';
-      message =
-          'Please enable your device location (GPS) services in system settings so SpeedAlt can track your speed and altitude.';
-      primaryButtonText = 'Open Location Settings';
       primaryAction = onOpenLocationSettings;
       icon = Icons.location_disabled_rounded;
     } else if (status == GpsStatus.permissionPermanentlyDenied) {
-      title = 'Location Permission Required';
-      message =
-          'Location access is permanently denied. To enable speed and altitude tracking, please grant Location permissions in App Settings.';
-      primaryButtonText = 'Open App Settings';
       primaryAction = onOpenAppSettings;
       icon = Icons.settings_rounded;
     } else if (status == GpsStatus.permissionDenied) {
-      title = 'Location Access Needed';
-      message =
-          'SpeedAlt cannot compute your current speed, altitude, or distance without location permission. All GPS data stays strictly on your device.';
-      primaryButtonText = 'Grant Permission';
       primaryAction = onRequestPermission;
       icon = Icons.lock_outline_rounded;
     }
@@ -97,7 +90,7 @@ class PermissionDialog extends StatelessWidget {
       actions: [
         TextButton(
           onPressed: () => Navigator.of(context).pop(),
-          child: const Text('Cancel'),
+          child: Text(strings.cancel),
         ),
         FilledButton(
           onPressed: primaryAction,

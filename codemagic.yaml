@@ -15,7 +15,7 @@ workflows:
           flutter test
       - name: Build Android App Bundle (AAB)
         script: |
-          BUILD_NUM=$(($BUILD_NUMBER + 5))
+          BUILD_NUM=$(($BUILD_NUMBER + 10))
           flutter build appbundle --release \
             --build-name=1.0.0 \
             --build-number=$BUILD_NUM
@@ -56,7 +56,7 @@ workflows:
           flutter test
       - name: Build iOS IPA
         script: |
-          BUILD_NUM=$(($BUILD_NUMBER + 5))
+          BUILD_NUM=$(($BUILD_NUMBER + 10))
           echo "Building iOS IPA with build number: $BUILD_NUM"
           DART_DEFINES=""
           if [ -n "$ADMOB_BANNER_ID" ]; then

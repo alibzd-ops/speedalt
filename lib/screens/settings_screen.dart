@@ -5,31 +5,174 @@ import '../providers/settings_provider.dart';
 import '../utils/unit_converter.dart';
 import 'about_screen.dart';
 
-/// The Settings screen allowing unit customization, theme selection, wakelock, and GPS filters.
+/// The Settings screen allowing unit customization, cockpit gauge style, speed limit warning, language, theme, wakelock, and GPS filters.
 class SettingsScreen extends StatelessWidget {
   const SettingsScreen({super.key});
+
+  static const List<int> _speedLimitPresetsKmh = [0, 50, 70, 82, 90, 110, 120, 130, 140];
 
   @override
   Widget build(BuildContext context) {
     final settingsProvider = context.watch<SettingsProvider>();
     final settings = settingsProvider.settings;
+    final s = settingsProvider.strings;
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Settings'),
+        title: Text(s.settingsTitle),
       ),
       body: ListView(
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
         children: [
-          // Section 1: Units
-          _buildSectionHeader('MEASUREMENT UNITS'),
+          // Section 1: Cockpit, Speed Limit & Display
+          _buildSectionHeader(s.sectionCockpit),
+          Card(
+            child: Column(
+              children: [
+                // Language Selector (Türkçe / English)
+                ListTile(
+                  leading: const Icon(Icons.language_rounded),
+                  title: Text(s.languageTitle, style: const TextStyle(fontWeight: FontWeight.w600)),
+                  trailing: SegmentedButton<AppLanguage>(
+                    segments: const [
+                      ButtonSegment(value: AppLanguage.tr, label: Text('TR')),
+                      ButtonSegment(value: AppLanguage.en, label: Text('EN')),
+                    ],
+                    selected: {settings.language},
+                    onSelectionChanged: (selected) {
+                      settingsProvider.setLanguage(selected.first);
+                    },
+                  ),
+                ),
+                const Divider(height: 1),
+
+                // Gauge Style Selector (Analog Dial / Digital HUD)
+                ListTile(
+                  leading: const Icon(Icons.speed_rounded),
+                  title: Text(s.gaugeStyleTitle, style: const TextStyle(fontWeight: FontWeight.w600)),
+                  trailing: SegmentedButton<GaugeStyle>(
+                    segments: [
+                      ButtonSegment(value: GaugeStyle.analogCockpit, label: Text(s.gaugeAnalog)),
+                      ButtonSegment(value: GaugeStyle.digitalHud, label: Text(s.gaugeDigital)),
+                    ],
+                    selected: {settings.gaugeStyle},
+                    onSelectionChanged: (selected) {
+                      settingsProvider.setGaugeStyle(selected.first);
+                    },
+                  ),
+                ),
+                const Divider(height: 1),
+
+                // Speed Limit Warning Presets
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          const Icon(Icons.notification_important_outlined),
+                          const SizedBox(width: 16),
+                          Expanded(
+                            child: Text(
+                              s.speedLimitTitle,
+                              style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 10),
+                      Wrap(
+                        spacing: 8,
+                        runSpacing: 8,
+                        children: _speedLimitPresetsKmh.map((presetKmh) {
+                          final isSelected = settings.speedLimitKmh == presetKmh;
+                          String label;
+                          if (presetKmh == 0) {
+                            label = s.speedLimitOff;
+                          } else if (settings.speedUnit == SpeedUnit.kmh) {
+                            label = '$presetKmh km/h';
+                          } else {
+                            final mph = UnitConverter.kmToMiles(presetKmh.toDouble()).round();
+                            label = '$mph mph';
+                          }
+                          return ChoiceChip(
+                            label: Text(
+                              label,
+                              style: TextStyle(
+                                fontSize: 12,
+                                fontWeight: isSelected ? FontWeight.w800 : FontWeight.w600,
+                              ),
+                            ),
+                            selected: isSelected,
+                            onSelected: (_) => settingsProvider.setSpeedLimitKmh(presetKmh),
+                          );
+                        }).toList(),
+                      ),
+                    ],
+                  ),
+                ),
+                const Divider(height: 1),
+
+                // Haptic Speed Limit Alert
+                SwitchListTile(
+                  secondary: const Icon(Icons.vibration_rounded),
+                  title: Text(s.hapticAlertTitle, style: const TextStyle(fontWeight: FontWeight.w600)),
+                  subtitle: Text(
+                    s.hapticAlertSubtitle,
+                    style: const TextStyle(fontSize: 12),
+                  ),
+                  value: settings.hapticAlerts,
+                  onChanged: (val) => settingsProvider.setHapticAlerts(val),
+                ),
+                const Divider(height: 1),
+
+                // Theme Mode
+                ListTile(
+                  leading: const Icon(Icons.palette_outlined),
+                  title: Text(s.themeTitle, style: const TextStyle(fontWeight: FontWeight.w600)),
+                  trailing: SegmentedButton<AppThemeMode>(
+                    segments: [
+                      ButtonSegment(value: AppThemeMode.system, label: Text(s.themeSystem)),
+                      ButtonSegment(value: AppThemeMode.light, label: Text(s.themeLight)),
+                      ButtonSegment(value: AppThemeMode.dark, label: Text(s.themeDark)),
+                    ],
+                    selected: {settings.themeMode},
+                    onSelectionChanged: (selected) {
+                      settingsProvider.setThemeMode(selected.first);
+                    },
+                  ),
+                ),
+                const Divider(height: 1),
+
+                // Keep Screen Awake
+                SwitchListTile(
+                  secondary: const Icon(Icons.screen_lock_portrait_rounded),
+                  title: Text(s.keepAwakeTitle, style: const TextStyle(fontWeight: FontWeight.w600)),
+                  subtitle: Text(
+                    s.keepAwakeSubtitle,
+                    style: const TextStyle(fontSize: 12),
+                  ),
+                  value: settings.keepScreenAwake,
+                  onChanged: (val) {
+                    settingsProvider.setKeepScreenAwake(val);
+                  },
+                ),
+              ],
+            ),
+          ),
+
+          const SizedBox(height: 20),
+
+          // Section 2: Measurement Units
+          _buildSectionHeader(s.sectionUnits),
           Card(
             child: Column(
               children: [
                 // Speed Unit
                 ListTile(
                   leading: const Icon(Icons.speed_rounded),
-                  title: const Text('Speed Unit', style: TextStyle(fontWeight: FontWeight.w600)),
+                  title: Text(s.speedUnitTitle, style: const TextStyle(fontWeight: FontWeight.w600)),
                   trailing: SegmentedButton<SpeedUnit>(
                     segments: const [
                       ButtonSegment(value: SpeedUnit.kmh, label: Text('km/h')),
@@ -46,11 +189,11 @@ class SettingsScreen extends StatelessWidget {
                 // Altitude Unit
                 ListTile(
                   leading: const Icon(Icons.terrain_rounded),
-                  title: const Text('Altitude Unit', style: TextStyle(fontWeight: FontWeight.w600)),
+                  title: Text(s.altitudeUnitTitle, style: const TextStyle(fontWeight: FontWeight.w600)),
                   trailing: SegmentedButton<AltitudeUnit>(
-                    segments: const [
-                      ButtonSegment(value: AltitudeUnit.meters, label: Text('meters')),
-                      ButtonSegment(value: AltitudeUnit.feet, label: Text('feet')),
+                    segments: [
+                      ButtonSegment(value: AltitudeUnit.meters, label: Text(s.metersLabel)),
+                      ButtonSegment(value: AltitudeUnit.feet, label: Text(s.feetLabel)),
                     ],
                     selected: {settings.altitudeUnit},
                     onSelectionChanged: (selected) {
@@ -63,7 +206,7 @@ class SettingsScreen extends StatelessWidget {
                 // Distance Unit
                 ListTile(
                   leading: const Icon(Icons.route_rounded),
-                  title: const Text('Distance Unit', style: TextStyle(fontWeight: FontWeight.w600)),
+                  title: Text(s.distanceUnitTitle, style: const TextStyle(fontWeight: FontWeight.w600)),
                   trailing: SegmentedButton<DistanceUnit>(
                     segments: const [
                       ButtonSegment(value: DistanceUnit.kilometers, label: Text('km')),
@@ -81,66 +224,24 @@ class SettingsScreen extends StatelessWidget {
 
           const SizedBox(height: 20),
 
-          // Section 2: Display & Power
-          _buildSectionHeader('DISPLAY & POWER'),
-          Card(
-            child: Column(
-              children: [
-                // Theme Mode
-                ListTile(
-                  leading: const Icon(Icons.palette_outlined),
-                  title: const Text('Theme', style: TextStyle(fontWeight: FontWeight.w600)),
-                  trailing: SegmentedButton<AppThemeMode>(
-                    segments: const [
-                      ButtonSegment(value: AppThemeMode.system, label: Text('System')),
-                      ButtonSegment(value: AppThemeMode.light, label: Text('Light')),
-                      ButtonSegment(value: AppThemeMode.dark, label: Text('Dark')),
-                    ],
-                    selected: {settings.themeMode},
-                    onSelectionChanged: (selected) {
-                      settingsProvider.setThemeMode(selected.first);
-                    },
-                  ),
-                ),
-                const Divider(height: 1),
-
-                // Keep Screen Awake
-                SwitchListTile(
-                  secondary: const Icon(Icons.screen_lock_portrait_rounded),
-                  title: const Text('Keep Screen Awake', style: TextStyle(fontWeight: FontWeight.w600)),
-                  subtitle: const Text(
-                    'Prevents phone display from sleeping while tracking is active',
-                    style: TextStyle(fontSize: 12),
-                  ),
-                  value: settings.keepScreenAwake,
-                  onChanged: (val) {
-                    settingsProvider.setKeepScreenAwake(val);
-                  },
-                ),
-              ],
-            ),
-          ),
-
-          const SizedBox(height: 20),
-
-          // Section 3: GPS Data Quality
-          _buildSectionHeader('GPS ACCURACY & NOISE FILTERING'),
+          // Section 3: GPS Accuracy & Signal Filtering
+          _buildSectionHeader(s.sectionGps),
           Card(
             child: Column(
               children: [
                 ListTile(
                   leading: const Icon(Icons.tune_rounded),
-                  title: const Text('GPS Smoothing', style: TextStyle(fontWeight: FontWeight.w600)),
+                  title: Text(s.gpsSmoothingTitle, style: const TextStyle(fontWeight: FontWeight.w600)),
                   subtitle: Text(
                     settings.gpsSmoothing == GpsSmoothing.normal
-                        ? 'Balanced responsiveness and drift prevention'
-                        : 'Strict filtering, ideal for open highways and high speed',
+                        ? s.gpsSmoothingNormalSub
+                        : s.gpsSmoothingHighSub,
                     style: const TextStyle(fontSize: 12),
                   ),
                   trailing: SegmentedButton<GpsSmoothing>(
-                    segments: const [
-                      ButtonSegment(value: GpsSmoothing.normal, label: Text('Normal')),
-                      ButtonSegment(value: GpsSmoothing.highAccuracy, label: Text('High')),
+                    segments: [
+                      ButtonSegment(value: GpsSmoothing.normal, label: Text(s.gpsSmoothingNormal)),
+                      ButtonSegment(value: GpsSmoothing.highAccuracy, label: Text(s.gpsSmoothingHigh)),
                     ],
                     selected: {settings.gpsSmoothing},
                     onSelectionChanged: (selected) {
@@ -155,11 +256,11 @@ class SettingsScreen extends StatelessWidget {
           const SizedBox(height: 20),
 
           // Section 4: Information
-          _buildSectionHeader('ABOUT'),
+          _buildSectionHeader(s.navAbout.toUpperCase()),
           Card(
             child: ListTile(
               leading: const Icon(Icons.info_outline_rounded),
-              title: const Text('About SpeedAlt', style: TextStyle(fontWeight: FontWeight.w600)),
+              title: Text(s.appTitle, style: const TextStyle(fontWeight: FontWeight.w600)),
               trailing: const Icon(Icons.chevron_right_rounded),
               onTap: () {
                 Navigator.of(context).push(

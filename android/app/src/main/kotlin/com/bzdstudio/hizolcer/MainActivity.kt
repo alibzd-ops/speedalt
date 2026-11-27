@@ -1,4 +1,4 @@
-package com.example.speed_alt
+package com.bzdstudio.hizolcer
 
 import io.flutter.embedding.android.FlutterActivity
 
