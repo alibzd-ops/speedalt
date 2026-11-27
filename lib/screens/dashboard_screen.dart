@@ -7,6 +7,7 @@ import '../providers/trip_provider.dart';
 import '../utils/app_strings.dart';
 import '../utils/formatters.dart';
 import '../utils/unit_converter.dart';
+import '../widgets/altimeter_gauge_display.dart';
 import '../widgets/altitude_display.dart';
 import '../widgets/gps_status_badge.dart';
 import '../widgets/permission_dialog.dart';
@@ -15,7 +16,7 @@ import '../widgets/stat_card.dart';
 import '../widgets/telemetry_chart_card.dart';
 import '../widgets/trip_controls.dart';
 
-/// The primary Cockpit Dashboard screen of SpeedAlt with 240° gauge, true windshield HUD mirror mode, and real-time GPS telemetry.
+/// The primary Cockpit Dashboard screen of SpeedAlt with swipeable 240° Speedometer & Altimeter gauges, HUD mirror mode, and real-time GPS telemetry.
 class DashboardScreen extends StatefulWidget {
   const DashboardScreen({super.key});
 
@@ -24,11 +25,26 @@ class DashboardScreen extends StatefulWidget {
 }
 
 class _DashboardScreenState extends State<DashboardScreen> {
+  final PageController _gaugePageController = PageController();
+  int _activeGaugePage = 0; // 0 = Speedometer Dial, 1 = Altimeter Dial
   bool _isHudMirrorMode = false;
-  // Optically, when a phone lies flat on the dashboard facing up toward an angled windshield,
-  // the reflection inverts top-to-bottom (flipY = true), NOT left-to-right!
   bool _hudFlipVertical = true;
   bool _hudLandscapeRotated = false;
+
+  @override
+  void dispose() {
+    _gaugePageController.dispose();
+    super.dispose();
+  }
+
+  void _switchToGaugePage(int page) {
+    if (!_gaugePageController.hasClients) return;
+    _gaugePageController.animateToPage(
+      page,
+      duration: const Duration(milliseconds: 350),
+      curve: Curves.easeOutCubic,
+    );
+  }
 
   void _handleGpsResolution(BuildContext context, TripProvider tripProvider, SettingsProvider settingsProvider) {
     PermissionDialog.show(
@@ -47,6 +63,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
     final tripProvider = context.watch<TripProvider>();
     final state = tripProvider.state;
     final s = settingsProvider.strings;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
 
     final speedUnit = settingsProvider.speedUnit;
     final altitudeUnit = settingsProvider.altitudeUnit;
@@ -140,38 +157,75 @@ class _DashboardScreenState extends State<DashboardScreen> {
                 onRefreshGps: () => tripProvider.refreshGpsPosition(),
               ),
 
-              const SizedBox(height: 12),
+              const SizedBox(height: 10),
 
-              // 2. MAIN SPEEDOMETER (240° Analog Cockpit or Digital HUD)
-              SpeedDisplay(
-                currentSpeedMs: state.currentSpeedMs,
-                maxSpeedMs: state.maxSpeedMs,
-                unit: speedUnit,
-                isTracking: state.isTracking,
-                heading: state.heading,
-                accelerationMs2: state.accelerationMs2,
-                speedLimitInUnit: settingsProvider.activeSpeedLimitInSelectedUnit,
-                gaugeStyle: gaugeStyle,
-                strings: s,
+              // 2. DUAL COCKPIT SELECTOR PILL (Hız Kadranı <-> Rakım Kadranı)
+              _buildCockpitGaugeSwitcher(isDark, s),
+
+              const SizedBox(height: 6),
+
+              // 3. SWIPEABLE DUAL-COCKPIT GAUGE (Page 0: 240° Speedometer, Page 1: 240° Altimeter & Variometer)
+              SizedBox(
+                height: 326,
+                child: PageView(
+                  controller: _gaugePageController,
+                  onPageChanged: (index) {
+                    setState(() {
+                      _activeGaugePage = index;
+                    });
+                  },
+                  children: [
+                    Center(
+                      child: SpeedDisplay(
+                        currentSpeedMs: state.currentSpeedMs,
+                        maxSpeedMs: state.maxSpeedMs,
+                        unit: speedUnit,
+                        isTracking: state.isTracking,
+                        heading: state.heading,
+                        accelerationMs2: state.accelerationMs2,
+                        speedLimitInUnit: settingsProvider.activeSpeedLimitInSelectedUnit,
+                        gaugeStyle: gaugeStyle,
+                        strings: s,
+                      ),
+                    ),
+                    Center(
+                      child: AltimeterGaugeDisplay(
+                        altitudeMeters: state.currentAltitudeM,
+                        accuracyMeters: state.altitudeAccuracyM,
+                        minAltitudeMeters: state.minAltitudeM,
+                        maxAltitudeMeters: state.maxAltitudeM,
+                        elevationGainMeters: state.elevationGainMeters,
+                        elevationLossMeters: state.elevationLossMeters,
+                        altitudeHistoryMeters: state.altitudeHistoryM,
+                        unit: altitudeUnit,
+                        strings: s,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+
+              const SizedBox(height: 8),
+
+              // 4. ALTIMETER & ELEVATION SUMMARY CARD (Tapping switches to/from Altimeter Gauge!)
+              InkWell(
+                onTap: () => _switchToGaugePage(_activeGaugePage == 0 ? 1 : 0),
+                borderRadius: BorderRadius.circular(18),
+                child: AltitudeDisplay(
+                  altitudeMeters: state.currentAltitudeM,
+                  accuracyMeters: state.altitudeAccuracyM,
+                  minAltitudeMeters: state.minAltitudeM,
+                  maxAltitudeMeters: state.maxAltitudeM,
+                  elevationGainMeters: state.elevationGainMeters,
+                  elevationLossMeters: state.elevationLossMeters,
+                  unit: altitudeUnit,
+                  strings: s,
+                ),
               ),
 
               const SizedBox(height: 12),
 
-              // 3. ALTIMETER & ELEVATION GAIN DISPLAY
-              AltitudeDisplay(
-                altitudeMeters: state.currentAltitudeM,
-                accuracyMeters: state.altitudeAccuracyM,
-                minAltitudeMeters: state.minAltitudeM,
-                maxAltitudeMeters: state.maxAltitudeM,
-                elevationGainMeters: state.elevationGainMeters,
-                elevationLossMeters: state.elevationLossMeters,
-                unit: altitudeUnit,
-                strings: s,
-              ),
-
-              const SizedBox(height: 12),
-
-              // 4. TRIP ACTION CONTROLS (START / PAUSE / STOP / RESET) — Directly below Altitude for instant visibility!
+              // 5. TRIP ACTION CONTROLS (START / PAUSE / STOP / RESET) — Directly below Altitude!
               TripControls(
                 tripStatus: state.tripStatus,
                 strings: s,
@@ -184,7 +238,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
 
               const SizedBox(height: 14),
 
-              // 5. FOUR STATISTIC CARDS (Average, Max, Distance, Duration)
+              // 6. FOUR STATISTIC CARDS (Average, Max, Distance, Duration)
               Row(
                 children: [
                   Expanded(
@@ -234,7 +288,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
 
               const SizedBox(height: 12),
 
-              // 6. LIVE DUAL TELEMETRY CHART (Speed & Altitude Sparkline)
+              // 7. LIVE DUAL TELEMETRY CHART (Speed & Altitude Sparkline)
               TelemetryChartCard(
                 speedHistoryMs: state.speedHistoryMs,
                 altitudeHistoryM: state.altitudeHistoryM,
@@ -246,6 +300,90 @@ class _DashboardScreenState extends State<DashboardScreen> {
               const SizedBox(height: 8),
             ],
           ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildCockpitGaugeSwitcher(bool isDark, AppStrings s) {
+    return Container(
+      padding: const EdgeInsets.all(4),
+      decoration: BoxDecoration(
+        color: isDark ? const Color(0xFF161B22) : Colors.grey.shade200,
+        borderRadius: BorderRadius.circular(24),
+        border: Border.all(
+          color: isDark ? Colors.white.withValues(alpha: 0.08) : Colors.grey.shade300,
+        ),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          _buildGaugeTabButton(
+            index: 0,
+            icon: Icons.speed_rounded,
+            label: s.speedGaugeTab,
+            activeColor: isDark ? const Color(0xFF00E5FF) : const Color(0xFF0284C7),
+            isDark: isDark,
+          ),
+          const SizedBox(width: 4),
+          _buildGaugeTabButton(
+            index: 1,
+            icon: Icons.terrain_rounded,
+            label: s.altitudeGaugeTab,
+            activeColor: const Color(0xFF10B981),
+            isDark: isDark,
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildGaugeTabButton({
+    required int index,
+    required IconData icon,
+    required String label,
+    required Color activeColor,
+    required bool isDark,
+  }) {
+    final isSelected = _activeGaugePage == index;
+    return InkWell(
+      onTap: () => _switchToGaugePage(index),
+      borderRadius: BorderRadius.circular(20),
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 220),
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+        decoration: BoxDecoration(
+          color: isSelected
+              ? activeColor.withValues(alpha: isDark ? 0.20 : 0.16)
+              : Colors.transparent,
+          borderRadius: BorderRadius.circular(20),
+          border: Border.all(
+            color: isSelected ? activeColor.withValues(alpha: 0.6) : Colors.transparent,
+            width: 1,
+          ),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(
+              icon,
+              size: 15,
+              color: isSelected
+                  ? activeColor
+                  : (isDark ? const Color(0xFF94A3B8) : const Color(0xFF64748B)),
+            ),
+            const SizedBox(width: 6),
+            Text(
+              label,
+              style: TextStyle(
+                fontSize: 12,
+                fontWeight: isSelected ? FontWeight.w800 : FontWeight.w600,
+                color: isSelected
+                    ? (isDark ? Colors.white : const Color(0xFF0F172A))
+                    : (isDark ? const Color(0xFF94A3B8) : const Color(0xFF64748B)),
+              ),
+            ),
+          ],
         ),
       ),
     );
@@ -420,9 +558,6 @@ class _DashboardScreenState extends State<DashboardScreen> {
       );
     }
 
-    // Apply optically accurate mirror reflection:
-    // _hudFlipVertical == true -> flipY: true (Standard windshield reflection when phone lies flat on dashboard)
-    // _hudFlipVertical == false -> flipX: true (Horizontal mirror option)
     hudProjection = Transform.flip(
       flipY: _hudFlipVertical,
       flipX: !_hudFlipVertical,
@@ -434,13 +569,12 @@ class _DashboardScreenState extends State<DashboardScreen> {
       body: SafeArea(
         child: Column(
           children: [
-            // Non-mirrored top control bar so the driver can read & switch reflection axis or exit HUD easily
+            // Non-mirrored top control bar
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  // Flip Axis Toggle (Dikey Ön Cam Yansıtma vs Yatay Ayna)
                   OutlinedButton.icon(
                     style: OutlinedButton.styleFrom(
                       foregroundColor: const Color(0xFF00FFCC),
@@ -462,7 +596,6 @@ class _DashboardScreenState extends State<DashboardScreen> {
                     ),
                   ),
 
-                  // 90° Landscape Rotation Toggle
                   OutlinedButton.icon(
                     style: OutlinedButton.styleFrom(
                       foregroundColor: Colors.white70,
@@ -481,7 +614,6 @@ class _DashboardScreenState extends State<DashboardScreen> {
                     ),
                   ),
 
-                  // Exit HUD Mode
                   FilledButton.icon(
                     style: FilledButton.styleFrom(
                       backgroundColor: Colors.redAccent.withValues(alpha: 0.25),
@@ -503,7 +635,6 @@ class _DashboardScreenState extends State<DashboardScreen> {
               ),
             ),
 
-            // Mirrored High-Brightness OLED Projection Area
             Expanded(
               child: GestureDetector(
                 behavior: HitTestBehavior.opaque,

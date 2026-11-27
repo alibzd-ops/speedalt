@@ -28,6 +28,13 @@ class AppStrings {
   String get gpsRefreshLabel => isTr ? 'GPS Yenile' : 'Refresh GPS';
   String get gaugeAnalog => isTr ? 'Kadran' : 'Dial';
   String get gaugeDigital => isTr ? 'Dijital' : 'Digital';
+  String get speedGaugeTab => isTr ? 'Hız Kadranı' : 'Speed Dial';
+  String get altitudeGaugeTab => isTr ? 'Rakım Kadranı' : 'Altimeter Dial';
+  String get altitudeAslLabel => isTr ? 'DENİZ SEVİYESİ RAKIM' : 'ALTITUDE (ASL)';
+  String get climbingStatus => isTr ? '▲ YÜKSELİYOR' : '▲ CLIMBING';
+  String get descendingStatus => isTr ? '▼ ALÇALIYOR' : '▼ DESCENDING';
+  String get levelAltitudeStatus => isTr ? '● SABİT İRTİFA' : '● LEVEL ALTITUDE';
+  String get swipeGaugeHint => isTr ? 'Sağa/sola kaydırarak kadran değiştirin' : 'Swipe left/right to switch gauges';
   String get speedLimitLabel => isTr ? 'LİMİT' : 'LIMIT';
   String get speedLimitExceeded => isTr ? 'HIZ SINIRI AŞILDI!' : 'SPEED LIMIT EXCEEDED!';
   String get currentSpeedLabel => isTr ? 'ANLIK HIZ' : 'CURRENT SPEED';

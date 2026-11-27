@@ -4,6 +4,7 @@ import 'package:speed_alt/models/trip_record.dart';
 import 'package:speed_alt/models/user_settings.dart';
 import 'package:speed_alt/utils/app_strings.dart';
 import 'package:speed_alt/utils/unit_converter.dart';
+import 'package:speed_alt/widgets/altimeter_gauge_display.dart';
 import 'package:speed_alt/widgets/altitude_display.dart';
 import 'package:speed_alt/widgets/speed_display.dart';
 import 'package:speed_alt/widgets/stat_card.dart';
@@ -50,6 +51,29 @@ void main() {
     expect(find.text('845'), findsOneWidget);
     expect(find.text('m'), findsOneWidget);
     expect(find.text('+120 m'), findsOneWidget);
+  });
+
+  testWidgets('AltimeterGaugeDisplay renders 240-deg altitude gauge and climb telemetry', (WidgetTester tester) async {
+    await tester.pumpWidget(
+      const MaterialApp(
+        home: Scaffold(
+          body: AltimeterGaugeDisplay(
+            altitudeMeters: 1120.0,
+            accuracyMeters: 5.0,
+            minAltitudeMeters: 850.0,
+            maxAltitudeMeters: 1250.0,
+            elevationGainMeters: 270.0,
+            elevationLossMeters: 45.0,
+            altitudeHistoryMeters: [1100.0, 1108.0, 1115.0, 1120.0],
+            unit: AltitudeUnit.meters,
+          ),
+        ),
+      ),
+    );
+    await tester.pump(const Duration(milliseconds: 500));
+
+    expect(find.text('1120'), findsOneWidget);
+    expect(find.text('▲ YÜKSELİYOR'), findsOneWidget);
   });
 
   testWidgets('StatCard renders label, value and unit', (WidgetTester tester) async {
