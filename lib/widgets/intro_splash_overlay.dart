@@ -207,21 +207,30 @@ class _IntroSplashOverlayState extends State<IntroSplashOverlay>
                                         child: Column(
                                           mainAxisSize: MainAxisSize.min,
                                           children: [
-                                            Text(
-                                              '$displayKmh',
-                                              style: const TextStyle(
-                                                fontSize: 64,
-                                                fontWeight: FontWeight.w900,
-                                                height: 0.95,
-                                                letterSpacing: -3,
-                                                color: Colors.white,
-                                                fontFeatures: [FontFeature.tabularFigures()],
-                                                shadows: [
-                                                  Shadow(
-                                                    color: Color(0x9900E5FF),
-                                                    blurRadius: 24,
+                                            SizedBox(
+                                              width: 140,
+                                              height: 64,
+                                              child: Center(
+                                                child: FittedBox(
+                                                  fit: BoxFit.scaleDown,
+                                                  child: Text(
+                                                    '$displayKmh',
+                                                    style: const TextStyle(
+                                                      fontSize: 64,
+                                                      fontWeight: FontWeight.w900,
+                                                      height: 1.0,
+                                                      letterSpacing: -2.5,
+                                                      color: Colors.white,
+                                                      fontFeatures: [FontFeature.tabularFigures()],
+                                                      shadows: [
+                                                        Shadow(
+                                                          color: Color(0x9900E5FF),
+                                                          blurRadius: 24,
+                                                        ),
+                                                      ],
+                                                    ),
                                                   ),
-                                                ],
+                                                ),
                                               ),
                                             ),
                                             const Text(
@@ -235,7 +244,9 @@ class _IntroSplashOverlayState extends State<IntroSplashOverlay>
                                             ),
                                             const SizedBox(height: 6),
                                             Container(
-                                              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
+                                              width: 96,
+                                              height: 24,
+                                              alignment: Alignment.center,
                                               decoration: BoxDecoration(
                                                 color: const Color(0xFF10B981).withValues(alpha: 0.18),
                                                 borderRadius: BorderRadius.circular(12),
@@ -245,6 +256,7 @@ class _IntroSplashOverlayState extends State<IntroSplashOverlay>
                                               ),
                                               child: Row(
                                                 mainAxisSize: MainAxisSize.min,
+                                                mainAxisAlignment: MainAxisAlignment.center,
                                                 children: [
                                                   const Icon(
                                                     Icons.terrain_rounded,

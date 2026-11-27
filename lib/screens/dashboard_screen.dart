@@ -173,7 +173,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
 
               // 3. SWIPEABLE DUAL-COCKPIT GAUGE (Page 0: 240° Speedometer, Page 1: 240° Altimeter & Variometer)
               SizedBox(
-                height: 326,
+                height: 304,
                 child: PageView(
                   controller: _gaugePageController,
                   onPageChanged: (index) {
@@ -182,7 +182,8 @@ class _DashboardScreenState extends State<DashboardScreen> {
                     });
                   },
                   children: [
-                    Center(
+                    Align(
+                      alignment: Alignment.topCenter,
                       child: SpeedDisplay(
                         currentSpeedMs: state.currentSpeedMs,
                         maxSpeedMs: state.maxSpeedMs,
@@ -195,7 +196,8 @@ class _DashboardScreenState extends State<DashboardScreen> {
                         strings: s,
                       ),
                     ),
-                    Center(
+                    Align(
+                      alignment: Alignment.topCenter,
                       child: AltimeterGaugeDisplay(
                         altitudeMeters: state.currentAltitudeM,
                         accuracyMeters: state.altitudeAccuracyM,

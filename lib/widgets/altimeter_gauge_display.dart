@@ -6,6 +6,7 @@ import '../utils/formatters.dart';
 import '../utils/unit_converter.dart';
 
 /// Professional 240° Aviation & Alpine Altimeter Gauge with animated mountain topography and climb/descent variometer effect.
+/// Strictly height-locked to match SpeedDisplay so the gauge never shifts vertically when numbers change.
 class AltimeterGaugeDisplay extends StatefulWidget {
   final double? altitudeMeters;
   final double? accuracyMeters;
@@ -67,7 +68,6 @@ class _AltimeterGaugeDisplayState extends State<AltimeterGaugeDisplay>
     super.dispose();
   }
 
-  /// Calculates vertical trend from recent history or immediate delta.
   double _computeVerticalTrendMeters() {
     final history = widget.altitudeHistoryMeters;
     if (history.length >= 3) {
@@ -100,7 +100,6 @@ class _AltimeterGaugeDisplayState extends State<AltimeterGaugeDisplay>
     final convertedGain = UnitConverter.convertAltitude(widget.elevationGainMeters, widget.unit);
     final convertedLoss = UnitConverter.convertAltitude(widget.elevationLossMeters, widget.unit);
 
-    // Dynamic smart dial maximum (auto-scales smoothly: 2000m, 3000m, 5000m or 6000ft, 10000ft, 15000ft)
     final double maxDialAlt;
     if (widget.unit == AltitudeUnit.meters) {
       final ref = math.max(convertedAlt ?? 0.0, convertedMaxAlt ?? 0.0);
@@ -129,10 +128,10 @@ class _AltimeterGaugeDisplayState extends State<AltimeterGaugeDisplay>
     final Color primaryAccent;
     final String trendLabel;
     if (isClimbing) {
-      primaryAccent = const Color(0xFF10B981); // Emerald Climb
+      primaryAccent = const Color(0xFF10B981);
       trendLabel = s.climbingStatus;
     } else if (isDescending) {
-      primaryAccent = const Color(0xFF38BDF8); // Sky Blue Descent
+      primaryAccent = const Color(0xFF38BDF8);
       trendLabel = s.descendingStatus;
     } else {
       primaryAccent = isDark ? const Color(0xFF10B981) : const Color(0xFF059669);
@@ -140,12 +139,11 @@ class _AltimeterGaugeDisplayState extends State<AltimeterGaugeDisplay>
     }
 
     final altitudeText = Formatters.formatAltitude(convertedAlt);
-    final accuracyText = Formatters.formatAccuracy(widget.accuracyMeters, widget.unit);
 
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
-        // 240° Altimeter & Topographic Variometer Dial
+        // 240° Altimeter & Topographic Variometer Dial (Fixed 268x256 matching SpeedDisplay)
         SizedBox(
           width: 268,
           height: 256,
@@ -176,9 +174,12 @@ class _AltimeterGaugeDisplayState extends State<AltimeterGaugeDisplay>
                         child: Column(
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            // Vertical Trend Status Badge (Climbing / Descending / Level)
+                            // Fixed 20px Trend Status Badge
                             Container(
-                              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
+                              height: 20,
+                              padding: const EdgeInsets.symmetric(horizontal: 10),
+                              alignment: Alignment.center,
+                              width: 118,
                               decoration: BoxDecoration(
                                 color: primaryAccent.withValues(alpha: isDark ? 0.18 : 0.12),
                                 borderRadius: BorderRadius.circular(14),
@@ -189,15 +190,16 @@ class _AltimeterGaugeDisplayState extends State<AltimeterGaugeDisplay>
                               ),
                               child: Text(
                                 trendLabel,
+                                maxLines: 1,
                                 style: TextStyle(
                                   fontSize: 9.5,
                                   fontWeight: FontWeight.w900,
-                                  letterSpacing: 1.1,
+                                  letterSpacing: 1.0,
                                   color: primaryAccent,
                                 ),
                               ),
                             ),
-                            const SizedBox(height: 4),
+                            const SizedBox(height: 3),
                             Text(
                               s.altitudeAslLabel,
                               style: TextStyle(
@@ -207,34 +209,41 @@ class _AltimeterGaugeDisplayState extends State<AltimeterGaugeDisplay>
                                 color: isDark ? const Color(0xFF94A3B8) : const Color(0xFF64748B),
                               ),
                             ),
-                            const SizedBox(height: 2),
-                            // Giant Altitude Number
-                            FittedBox(
-                              fit: BoxFit.scaleDown,
-                              child: Text(
-                                altitudeText,
-                                style: TextStyle(
-                                  fontSize: 74,
-                                  fontWeight: FontWeight.w900,
-                                  height: 0.96,
-                                  letterSpacing: -3.0,
-                                  color: isDark ? Colors.white : const Color(0xFF0F172A),
-                                  fontFeatures: const [FontFeature.tabularFigures()],
-                                  shadows: isDark
-                                      ? [
-                                          Shadow(
-                                            color: primaryAccent.withValues(alpha: 0.38),
-                                            blurRadius: 20,
-                                          ),
-                                        ]
-                                      : null,
+                            // Fixed 72px height Giant Altitude Number container (Never shifts vertically!)
+                            SizedBox(
+                              width: 154,
+                              height: 72,
+                              child: Center(
+                                child: FittedBox(
+                                  fit: BoxFit.scaleDown,
+                                  child: Text(
+                                    altitudeText,
+                                    style: TextStyle(
+                                      fontSize: 70,
+                                      fontWeight: FontWeight.w900,
+                                      height: 1.0,
+                                      letterSpacing: -2.5,
+                                      color: isDark ? Colors.white : const Color(0xFF0F172A),
+                                      fontFeatures: const [FontFeature.tabularFigures()],
+                                      shadows: isDark
+                                          ? [
+                                              Shadow(
+                                                color: primaryAccent.withValues(alpha: 0.38),
+                                                blurRadius: 20,
+                                              ),
+                                            ]
+                                          : null,
+                                    ),
+                                  ),
                                 ),
                               ),
                             ),
-                            const SizedBox(height: 4),
-                            // Unit Pill (m / ft)
+                            const SizedBox(height: 2),
+                            // Fixed 26px height Unit Pill
                             Container(
-                              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 3),
+                              height: 26,
+                              width: 76,
+                              alignment: Alignment.center,
                               decoration: BoxDecoration(
                                 color: primaryAccent.withValues(alpha: isDark ? 0.16 : 0.12),
                                 borderRadius: BorderRadius.circular(20),
@@ -246,7 +255,7 @@ class _AltimeterGaugeDisplayState extends State<AltimeterGaugeDisplay>
                               child: Text(
                                 widget.unit.label,
                                 style: TextStyle(
-                                  fontSize: 14,
+                                  fontSize: 13.5,
                                   fontWeight: FontWeight.w800,
                                   letterSpacing: 0.6,
                                   color: primaryAccent,
@@ -264,43 +273,45 @@ class _AltimeterGaugeDisplayState extends State<AltimeterGaugeDisplay>
           ),
         ),
 
-        const SizedBox(height: 12),
+        const SizedBox(height: 10),
 
-        // Bottom Micro-Telemetry Bar (Ascent, Descent, Peak Altitude, Vertical Accuracy)
-        Wrap(
-          spacing: 10,
-          runSpacing: 8,
-          alignment: WrapAlignment.center,
-          children: [
-            _buildAltitudePill(
-              isDark: isDark,
-              icon: Icons.north_east_rounded,
-              label: s.elevationGain,
-              value: '+${Formatters.formatAltitude(convertedGain)} ${widget.unit.label}',
-              accentColor: const Color(0xFF10B981),
-            ),
-            _buildAltitudePill(
-              isDark: isDark,
-              icon: Icons.south_east_rounded,
-              label: s.elevationLoss,
-              value: '-${Formatters.formatAltitude(convertedLoss)} ${widget.unit.label}',
-              accentColor: const Color(0xFF38BDF8),
-            ),
-            _buildAltitudePill(
-              isDark: isDark,
-              icon: Icons.vertical_align_top_rounded,
-              label: s.maxAlt,
-              value: '${Formatters.formatAltitude(convertedMaxAlt)} ${widget.unit.label}',
-              accentColor: const Color(0xFFF59E0B),
-            ),
-            _buildAltitudePill(
-              isDark: isDark,
-              icon: Icons.radar_rounded,
-              label: s.gpsAccuracyPrefix,
-              value: accuracyText,
-              accentColor: const Color(0xFF818CF8),
-            ),
-          ],
+        // Bottom Micro-Telemetry Bar — Strictly single-line fixed-height Row (never wraps!)
+        SizedBox(
+          height: 32,
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Flexible(
+                child: _buildAltitudePill(
+                  isDark: isDark,
+                  icon: Icons.north_east_rounded,
+                  label: s.elevationGain,
+                  value: '+${Formatters.formatAltitude(convertedGain)} ${widget.unit.label}',
+                  accentColor: const Color(0xFF10B981),
+                ),
+              ),
+              const SizedBox(width: 8),
+              Flexible(
+                child: _buildAltitudePill(
+                  isDark: isDark,
+                  icon: Icons.south_east_rounded,
+                  label: s.elevationLoss,
+                  value: '-${Formatters.formatAltitude(convertedLoss)} ${widget.unit.label}',
+                  accentColor: const Color(0xFF38BDF8),
+                ),
+              ),
+              const SizedBox(width: 8),
+              Flexible(
+                child: _buildAltitudePill(
+                  isDark: isDark,
+                  icon: Icons.vertical_align_top_rounded,
+                  label: s.maxAlt,
+                  value: '${Formatters.formatAltitude(convertedMaxAlt)} ${widget.unit.label}',
+                  accentColor: const Color(0xFFF59E0B),
+                ),
+              ),
+            ],
+          ),
         ),
       ],
     );
@@ -314,7 +325,9 @@ class _AltimeterGaugeDisplayState extends State<AltimeterGaugeDisplay>
     required Color accentColor,
   }) {
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 6),
+      constraints: const BoxConstraints(minWidth: 94),
+      height: 30,
+      padding: const EdgeInsets.symmetric(horizontal: 10),
       decoration: BoxDecoration(
         color: isDark ? const Color(0xFF161B22) : Colors.white,
         borderRadius: BorderRadius.circular(14),
@@ -325,24 +338,21 @@ class _AltimeterGaugeDisplayState extends State<AltimeterGaugeDisplay>
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
+        mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          Icon(icon, size: 14, color: accentColor),
-          const SizedBox(width: 5),
-          Text(
-            '$label: ',
-            style: TextStyle(
-              fontSize: 11,
-              fontWeight: FontWeight.w600,
-              color: isDark ? const Color(0xFF94A3B8) : const Color(0xFF64748B),
-            ),
-          ),
-          Text(
-            value,
-            style: TextStyle(
-              fontSize: 11,
-              fontWeight: FontWeight.w800,
-              color: isDark ? Colors.white : const Color(0xFF0F172A),
-              fontFeatures: const [FontFeature.tabularFigures()],
+          Icon(icon, size: 13, color: accentColor),
+          const SizedBox(width: 4),
+          Flexible(
+            child: Text(
+              '$label: $value',
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                fontSize: 11,
+                fontWeight: FontWeight.w800,
+                color: isDark ? Colors.white : const Color(0xFF0F172A),
+                fontFeatures: const [FontFeature.tabularFigures()],
+              ),
             ),
           ),
         ],
@@ -394,7 +404,6 @@ class _AltimeterCockpitPainter extends CustomPainter {
       ..addOval(Rect.fromCircle(center: center, radius: innerCircleRadius));
     canvas.clipPath(clipPath);
 
-    // Animated topographic elevation waves rising/falling with altitude
     final mtnBaseY = center.dy + innerCircleRadius;
     final elevationLift = innerCircleRadius * (0.28 + 0.55 * clampedRatio);
     final peakY = mtnBaseY - elevationLift;
@@ -425,7 +434,6 @@ class _AltimeterCockpitPainter extends CustomPainter {
       ..strokeWidth = 1.8;
     canvas.drawPath(mtnPath, mtnRidgePaint);
 
-    // Animated climb/descent altitude contour rings
     for (int r = 1; r <= 3; r++) {
       final direction = isDescending ? -1.0 : 1.0;
       final phaseShift = ((wavePhase * direction + r / 3.0) % 1.0 + 1.0) % 1.0;
@@ -449,7 +457,7 @@ class _AltimeterCockpitPainter extends CustomPainter {
       ..strokeCap = StrokeCap.round;
     canvas.drawArc(rect, startAngle, sweepAngle, false, outerBgPaint);
 
-    // 3. Min-to-Max Recorded Altitude Span Band on Outer Track
+    // 3. Min-to-Max Recorded Altitude Span Band
     if (minAltitude != null && maxAltitude != null && maxAltitude! > minAltitude!) {
       final minR = (minAltitude! / maxDialAltitude).clamp(0.0, 1.0);
       final maxR = (maxAltitude! / maxDialAltitude).clamp(0.0, 1.0);
@@ -463,7 +471,7 @@ class _AltimeterCockpitPainter extends CustomPainter {
       canvas.drawArc(rect, spanStart, spanSweep, false, spanPaint);
     }
 
-    // 4. Active Altitude Progress Arc (Emerald -> Cyan -> Gold)
+    // 4. Active Altitude Progress Arc
     if (hasReading && clampedRatio > 0.003) {
       final activeSweep = sweepAngle * clampedRatio;
 
@@ -495,7 +503,7 @@ class _AltimeterCockpitPainter extends CustomPainter {
 
     // 5. Precision Altitude Scale Ticks & Labels
     const totalTicks = 40;
-    const majorStep = 5; // 8 major ticks
+    const majorStep = 5;
     final tickRadiusOuter = radius - 14;
 
     for (int i = 0; i <= totalTicks; i++) {
@@ -555,7 +563,7 @@ class _AltimeterCockpitPainter extends CustomPainter {
       }
     }
 
-    // 6. Peak Altitude Marker Dot on the Arc
+    // 6. Peak Altitude Marker Dot
     if (maxAltitude != null && maxAltitude! > 0) {
       final maxRatio = (maxAltitude! / maxDialAltitude).clamp(0.0, 1.0);
       final maxAngle = startAngle + sweepAngle * maxRatio;
@@ -569,7 +577,7 @@ class _AltimeterCockpitPainter extends CustomPainter {
       canvas.drawCircle(markerPos, 4.5, markerPaint);
     }
 
-    // 7. Glowing Tip Indicator Dot on current altitude position
+    // 7. Glowing Tip Indicator Dot
     final tipAngle = startAngle + sweepAngle * (hasReading ? clampedRatio : 0.0);
     final tipCenter = Offset(
       center.dx + radius * math.cos(tipAngle),
