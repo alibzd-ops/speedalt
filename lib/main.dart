@@ -11,6 +11,7 @@ import 'services/altimeter_service.dart';
 import 'services/location_service.dart';
 import 'services/settings_service.dart';
 import 'services/wakelock_service.dart';
+import 'widgets/intro_splash_overlay.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -72,7 +73,10 @@ class SpeedAltApp extends StatelessWidget {
       theme: AppTheme.lightTheme,
       darkTheme: AppTheme.darkTheme,
       themeMode: settingsProvider.flutterThemeMode,
-      home: const MainNavScreen(),
+      home: IntroSplashOverlay(
+        strings: settingsProvider.strings,
+        child: const MainNavScreen(),
+      ),
     );
   }
 }

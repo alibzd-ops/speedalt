@@ -35,6 +35,9 @@ class AppStrings {
   String get descendingStatus => isTr ? '▼ ALÇALIYOR' : '▼ DESCENDING';
   String get levelAltitudeStatus => isTr ? '● SABİT İRTİFA' : '● LEVEL ALTITUDE';
   String get swipeGaugeHint => isTr ? 'Sağa/sola kaydırarak kadran değiştirin' : 'Swipe left/right to switch gauges';
+  String get introSkipHint => isTr ? 'Geçmek için dokun ➔' : 'Tap to skip ➔';
+  String get introTelemetryBoot => isTr ? '3D GPS & İRTİFA SİSTEMİ BAŞLATILIYOR' : '3D GPS & ALTIMETER SYSTEM INITIALIZING';
+  String get introSubtitleRibbon => isTr ? 'MESAFE VE RAKIM' : 'DISTANCE & ALTITUDE';
   String get speedLimitLabel => isTr ? 'LİMİT' : 'LIMIT';
   String get speedLimitExceeded => isTr ? 'HIZ SINIRI AŞILDI!' : 'SPEED LIMIT EXCEEDED!';
   String get currentSpeedLabel => isTr ? 'ANLIK HIZ' : 'CURRENT SPEED';

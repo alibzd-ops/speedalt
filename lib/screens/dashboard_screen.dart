@@ -10,6 +10,7 @@ import '../utils/unit_converter.dart';
 import '../widgets/altimeter_gauge_display.dart';
 import '../widgets/altitude_display.dart';
 import '../widgets/gps_status_badge.dart';
+import '../widgets/intro_splash_overlay.dart';
 import '../widgets/permission_dialog.dart';
 import '../widgets/speed_display.dart';
 import '../widgets/stat_card.dart';
@@ -102,6 +103,12 @@ class _DashboardScreenState extends State<DashboardScreen> {
           style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800),
         ),
         actions: [
+          // Replay Opening Intro Sequence
+          IconButton(
+            icon: const Icon(Icons.play_circle_outline_rounded),
+            tooltip: 'Açılış İntrosunu İzle',
+            onPressed: () => IntroSplashOverlay.replay(context),
+          ),
           // Quick Gauge Style Switch (Analog Dial <-> Digital HUD)
           IconButton(
             icon: Icon(
