@@ -4,7 +4,7 @@ import '../utils/app_strings.dart';
 import '../utils/formatters.dart';
 import '../utils/unit_converter.dart';
 
-/// Premium Altimeter widget displaying current altitude, vertical accuracy, min/max altitude, and ascent/descent.
+/// Premium Altimeter widget with fixed-geometry 2-tier layout so long numbers or accuracy badges never shift or overflow on narrow screens.
 class AltitudeDisplay extends StatelessWidget {
   final double? altitudeMeters;
   final double? accuracyMeters;
@@ -32,6 +32,7 @@ class AltitudeDisplay extends StatelessWidget {
     final theme = Theme.of(context);
     final isDark = theme.brightness == Brightness.dark;
     final s = strings;
+    final fallbackStrings = s ?? const AppStrings(AppLanguage.tr);
 
     final convertedAltitude = altitudeMeters != null
         ? UnitConverter.convertAltitude(altitudeMeters!, unit)
@@ -79,126 +80,137 @@ class AltitudeDisplay extends StatelessWidget {
                 ),
               ],
       ),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
         children: [
-          // Left: Main Altitude Value
-          Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Container(
-                width: 42,
-                height: 42,
-                decoration: BoxDecoration(
-                  color: accentGreen.withValues(alpha: 0.14),
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                child: Icon(
-                  Icons.terrain_rounded,
-                  size: 24,
-                  color: accentGreen,
-                ),
-              ),
-              const SizedBox(width: 12),
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text(
-                    s != null ? s.altitudeTitle : 'Altitude',
-                    style: TextStyle(
-                      fontSize: 12,
-                      fontWeight: FontWeight.w600,
-                      color: isDark ? const Color(0xFF94A3B8) : const Color(0xFF64748B),
-                      letterSpacing: 0.3,
-                    ),
-                  ),
-                  Row(
-                    crossAxisAlignment: CrossAxisAlignment.baseline,
-                    textBaseline: TextBaseline.alphabetic,
+          // Top Tier: Fixed 42px height — Icon + Title on Left, Tabular Altitude Value on Right
+          SizedBox(
+            height: 42,
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Expanded(
+                  child: Row(
                     children: [
-                      Text(
-                        altitudeText,
-                        style: TextStyle(
-                          fontSize: 24,
-                          fontWeight: FontWeight.w900,
-                          color: isDark ? Colors.white : const Color(0xFF0F172A),
-                          letterSpacing: -0.5,
-                          fontFeatures: const [FontFeature.tabularFigures()],
+                      Container(
+                        width: 38,
+                        height: 38,
+                        decoration: BoxDecoration(
+                          color: accentGreen.withValues(alpha: 0.14),
+                          borderRadius: BorderRadius.circular(11),
                         ),
-                      ),
-                      const SizedBox(width: 4),
-                      Text(
-                        unit.label,
-                        style: TextStyle(
-                          fontSize: 14,
-                          fontWeight: FontWeight.w700,
+                        child: Icon(
+                          Icons.terrain_rounded,
+                          size: 22,
                           color: accentGreen,
                         ),
                       ),
+                      const SizedBox(width: 10),
+                      Flexible(
+                        child: Text(
+                          s != null ? s.altitudeTitle : 'Altitude',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontSize: 13.5,
+                            fontWeight: FontWeight.w700,
+                            color: isDark ? Colors.white : const Color(0xFF0F172A),
+                          ),
+                        ),
+                      ),
                       if (isAccuracyPoor) ...[
-                        const SizedBox(width: 8),
+                        const SizedBox(width: 6),
                         Tooltip(
-                          message: (s ?? const AppStrings(AppLanguage.tr)).lowPrecisionTooltip,
+                          message: fallbackStrings.lowPrecisionTooltip,
                           child: Container(
                             padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                             decoration: BoxDecoration(
                               color: Colors.amber.withValues(alpha: 0.2),
                               borderRadius: BorderRadius.circular(6),
                             ),
-                            child: Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                const Icon(Icons.info_outline_rounded, size: 12, color: Colors.amber),
-                                const SizedBox(width: 4),
-                                Text(
-                                  s != null ? s.lowPrecision : 'Low precision',
-                                  style: const TextStyle(
-                                    fontSize: 10,
-                                    fontWeight: FontWeight.w600,
-                                    color: Colors.amber,
-                                  ),
-                                ),
-                              ],
+                            child: Text(
+                              s != null ? s.lowPrecision : 'Low precision',
+                              style: const TextStyle(
+                                fontSize: 10,
+                                fontWeight: FontWeight.w700,
+                                color: Colors.amber,
+                              ),
                             ),
                           ),
                         ),
                       ],
                     ],
                   ),
-                ],
-              ),
-            ],
+                ),
+                Row(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.baseline,
+                  textBaseline: TextBaseline.alphabetic,
+                  children: [
+                    Text(
+                      altitudeText,
+                      style: TextStyle(
+                        fontSize: 26,
+                        fontWeight: FontWeight.w900,
+                        color: isDark ? Colors.white : const Color(0xFF0F172A),
+                        letterSpacing: -0.5,
+                        fontFeatures: const [FontFeature.tabularFigures()],
+                      ),
+                    ),
+                    const SizedBox(width: 4),
+                    Text(
+                      unit.label,
+                      style: TextStyle(
+                        fontSize: 14,
+                        fontWeight: FontWeight.w800,
+                        color: accentGreen,
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
           ),
 
-          // Right: Ascent / Descent / Peak Mini Readouts
-          Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              _buildMiniVerticalStat(
-                isDark: isDark,
-                icon: Icons.north_east_rounded,
-                color: const Color(0xFF10B981),
-                label: (s ?? const AppStrings(AppLanguage.tr)).elevationGain,
-                value: '+$convertedGain ${unit.label}',
-              ),
-              const SizedBox(width: 10),
-              _buildMiniVerticalStat(
-                isDark: isDark,
-                icon: Icons.south_east_rounded,
-                color: const Color(0xFF38BDF8),
-                label: (s ?? const AppStrings(AppLanguage.tr)).elevationLoss,
-                value: '-$convertedLoss ${unit.label}',
-              ),
-              const SizedBox(width: 10),
-              _buildMiniVerticalStat(
-                isDark: isDark,
-                icon: Icons.vertical_align_top_rounded,
-                color: const Color(0xFFF59E0B),
-                label: (s ?? const AppStrings(AppLanguage.tr)).maxAlt,
-                value: '$convertedMaxAlt ${unit.label}',
-              ),
-            ],
+          const Divider(height: 16, thickness: 0.5),
+
+          // Bottom Tier: Fixed 40px height — 3 Equal-Width Expanded Columns (Tırmanış | İniş | Maks)
+          SizedBox(
+            height: 40,
+            child: Row(
+              children: [
+                Expanded(
+                  child: _buildMiniVerticalStat(
+                    isDark: isDark,
+                    icon: Icons.north_east_rounded,
+                    color: const Color(0xFF10B981),
+                    label: fallbackStrings.elevationGain,
+                    value: '+$convertedGain ${unit.label}',
+                    alignment: CrossAxisAlignment.start,
+                  ),
+                ),
+                Expanded(
+                  child: _buildMiniVerticalStat(
+                    isDark: isDark,
+                    icon: Icons.south_east_rounded,
+                    color: const Color(0xFF38BDF8),
+                    label: fallbackStrings.elevationLoss,
+                    value: '-$convertedLoss ${unit.label}',
+                    alignment: CrossAxisAlignment.center,
+                  ),
+                ),
+                Expanded(
+                  child: _buildMiniVerticalStat(
+                    isDark: isDark,
+                    icon: Icons.vertical_align_top_rounded,
+                    color: const Color(0xFFF59E0B),
+                    label: fallbackStrings.maxAlt,
+                    value: '$convertedMaxAlt ${unit.label}',
+                    alignment: CrossAxisAlignment.end,
+                  ),
+                ),
+              ],
+            ),
           ),
         ],
       ),
@@ -211,20 +223,23 @@ class AltitudeDisplay extends StatelessWidget {
     required Color color,
     required String label,
     required String value,
+    required CrossAxisAlignment alignment,
   }) {
     return Column(
-      crossAxisAlignment: CrossAxisAlignment.end,
-      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: alignment,
+      mainAxisAlignment: MainAxisAlignment.center,
       children: [
         Row(
           mainAxisSize: MainAxisSize.min,
           children: [
             Icon(icon, size: 12, color: color),
-            const SizedBox(width: 2),
+            const SizedBox(width: 3),
             Text(
               label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
               style: TextStyle(
-                fontSize: 10,
+                fontSize: 10.5,
                 fontWeight: FontWeight.w600,
                 color: isDark ? const Color(0xFF94A3B8) : const Color(0xFF64748B),
               ),
@@ -234,8 +249,10 @@ class AltitudeDisplay extends StatelessWidget {
         const SizedBox(height: 2),
         Text(
           value,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
           style: TextStyle(
-            fontSize: 12,
+            fontSize: 12.5,
             fontWeight: FontWeight.w800,
             color: isDark ? Colors.white : const Color(0xFF0F172A),
             fontFeatures: const [FontFeature.tabularFigures()],

@@ -47,34 +47,30 @@ class TelemetryChartCard extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Row(
-                children: [
-                  const Icon(
-                    Icons.show_chart_rounded,
-                    size: 16,
-                    color: Color(0xFF00E5FF),
-                  ),
-                  const SizedBox(width: 6),
-                  Text(
-                    strings.telemetryChartTitle,
-                    style: TextStyle(
-                      fontSize: 11,
-                      fontWeight: FontWeight.w800,
-                      letterSpacing: 0.8,
-                      color: isDark ? const Color(0xFF94A3B8) : const Color(0xFF64748B),
-                    ),
-                  ),
-                ],
+              const Icon(
+                Icons.show_chart_rounded,
+                size: 16,
+                color: Color(0xFF00E5FF),
               ),
-              Row(
-                children: [
-                  _buildLegendDot(const Color(0xFF00E5FF), '${strings.speedSeries} (${speedUnit.label})'),
-                  const SizedBox(width: 12),
-                  _buildLegendDot(const Color(0xFF10B981), '${strings.altitudeSeries} (${altitudeUnit.label})'),
-                ],
+              const SizedBox(width: 6),
+              Expanded(
+                child: Text(
+                  strings.telemetryChartTitle,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: 10.5,
+                    fontWeight: FontWeight.w800,
+                    letterSpacing: 0.5,
+                    color: isDark ? const Color(0xFF94A3B8) : const Color(0xFF64748B),
+                  ),
+                ),
               ),
+              const SizedBox(width: 8),
+              _buildLegendDot(const Color(0xFF00E5FF), '${strings.speedSeries} (${speedUnit.label})'),
+              const SizedBox(width: 10),
+              _buildLegendDot(const Color(0xFF10B981), '${strings.altitudeSeries} (${altitudeUnit.label})'),
             ],
           ),
           const SizedBox(height: 10),

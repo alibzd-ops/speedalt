@@ -95,27 +95,32 @@ class HistoryScreen extends StatelessWidget {
               ),
             ),
             child: Row(
-              mainAxisAlignment: MainAxisAlignment.spaceAround,
               children: [
-                _buildHeroStat(
-                  label: s.historyTotalDistance,
-                  value: '${Formatters.formatDistance(totalDistConverted)} ${distUnit.label}',
-                  icon: Icons.route_rounded,
-                  accent: const Color(0xFF10B981),
+                Expanded(
+                  child: _buildHeroStat(
+                    label: s.historyTotalDistance,
+                    value: '${Formatters.formatDistance(totalDistConverted)} ${distUnit.label}',
+                    icon: Icons.route_rounded,
+                    accent: const Color(0xFF10B981),
+                  ),
                 ),
                 Container(width: 1, height: 40, color: Colors.white24),
-                _buildHeroStat(
-                  label: s.historyTotalTrips,
-                  value: '${records.length}',
-                  icon: Icons.flag_rounded,
-                  accent: const Color(0xFF00E5FF),
+                Expanded(
+                  child: _buildHeroStat(
+                    label: s.historyTotalTrips,
+                    value: '${records.length}',
+                    icon: Icons.flag_rounded,
+                    accent: const Color(0xFF00E5FF),
+                  ),
                 ),
                 Container(width: 1, height: 40, color: Colors.white24),
-                _buildHeroStat(
-                  label: s.historyAllTimeMaxSpeed,
-                  value: '${Formatters.formatStatSpeed(topSpeedConverted)} ${speedUnit.label}',
-                  icon: Icons.local_fire_department_rounded,
-                  accent: Colors.orangeAccent,
+                Expanded(
+                  child: _buildHeroStat(
+                    label: s.historyAllTimeMaxSpeed,
+                    value: '${Formatters.formatStatSpeed(topSpeedConverted)} ${speedUnit.label}',
+                    icon: Icons.local_fire_department_rounded,
+                    accent: Colors.orangeAccent,
+                  ),
                 ),
               ],
             ),
@@ -295,25 +300,18 @@ class HistoryScreen extends StatelessWidget {
           ),
           const Divider(height: 16),
           Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              _buildRecordMetric(s.distance, '$distVal ${distUnit.label}', isDark),
-              _buildRecordMetric(s.duration, Formatters.formatDuration(record.duration), isDark),
-              _buildRecordMetric(s.avgSpeed, '$avgVal ${speedUnit.label}', isDark),
-              _buildRecordMetric(s.maxSpeed, '$maxVal ${speedUnit.label}', isDark),
+              Expanded(child: _buildRecordMetric(s.distance, '$distVal ${distUnit.label}', isDark)),
+              Expanded(child: _buildRecordMetric(s.duration, Formatters.formatDuration(record.duration), isDark)),
+              Expanded(child: _buildRecordMetric(s.movingTime, Formatters.formatDuration(record.movingDuration), isDark)),
             ],
           ),
           const SizedBox(height: 10),
           Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              _buildRecordMetric(
-                s.movingTime,
-                Formatters.formatDuration(record.movingDuration),
-                isDark,
-              ),
-              _buildRecordMetric(s.elevationGain, '+$gainVal ${altUnit.label}', isDark),
-              _buildRecordMetric('${s.maxAlt} ${s.mapAltitude}', '$maxAltVal ${altUnit.label}', isDark),
+              Expanded(child: _buildRecordMetric(s.avgSpeed, '$avgVal ${speedUnit.label}', isDark)),
+              Expanded(child: _buildRecordMetric(s.maxSpeed, '$maxVal ${speedUnit.label}', isDark)),
+              Expanded(child: _buildRecordMetric(s.elevationGain, '+$gainVal ${altUnit.label} ($maxAltVal)', isDark)),
             ],
           ),
         ],

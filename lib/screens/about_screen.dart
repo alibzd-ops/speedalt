@@ -7,7 +7,6 @@ class AboutScreen extends StatelessWidget {
   const AboutScreen({super.key});
 
   static const String appVersion = '1.0.0';
-  static const String buildNumber = '5';
 
   void _showPolicyDialog(BuildContext context, String title, String content, String closeLabel) {
     showDialog(
@@ -115,8 +114,8 @@ class AboutScreen extends StatelessWidget {
                 borderRadius: BorderRadius.circular(12),
               ),
               child: const Text(
-                'v$appVersion ($buildNumber) • com.bzdstudio.hizolcer',
-                style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700),
+                'BZD Studio • v$appVersion',
+                style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700),
               ),
             ),
           ),
@@ -230,7 +229,7 @@ class AboutScreen extends StatelessWidget {
 
           const SizedBox(height: 20),
 
-          // Legal & Policy Tiles
+          // Legal & Policy Tiles (Clean, without confusing raw Open Source License dump)
           Card(
             child: Column(
               children: [
@@ -258,19 +257,6 @@ class AboutScreen extends StatelessWidget {
                       s.termsTitle,
                       s.termsBody,
                       s.close,
-                    );
-                  },
-                ),
-                const Divider(height: 1),
-                ListTile(
-                  leading: const Icon(Icons.code_rounded),
-                  title: Text(s.licensesTitle, style: const TextStyle(fontWeight: FontWeight.w600)),
-                  trailing: const Icon(Icons.chevron_right_rounded),
-                  onTap: () {
-                    showLicensePage(
-                      context: context,
-                      applicationName: s.appTitle,
-                      applicationVersion: 'v$appVersion ($buildNumber)',
                     );
                   },
                 ),

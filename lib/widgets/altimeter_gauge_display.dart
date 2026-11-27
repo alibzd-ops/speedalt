@@ -275,13 +275,12 @@ class _AltimeterGaugeDisplayState extends State<AltimeterGaugeDisplay>
 
         const SizedBox(height: 10),
 
-        // Bottom Micro-Telemetry Bar — Strictly single-line fixed-height Row (never wraps!)
+        // Bottom Micro-Telemetry Bar — 3 equal-width Expanded cells so pills NEVER shift horizontally or vertically!
         SizedBox(
           height: 32,
           child: Row(
-            mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              Flexible(
+              Expanded(
                 child: _buildAltitudePill(
                   isDark: isDark,
                   icon: Icons.north_east_rounded,
@@ -291,7 +290,7 @@ class _AltimeterGaugeDisplayState extends State<AltimeterGaugeDisplay>
                 ),
               ),
               const SizedBox(width: 8),
-              Flexible(
+              Expanded(
                 child: _buildAltitudePill(
                   isDark: isDark,
                   icon: Icons.south_east_rounded,
@@ -301,7 +300,7 @@ class _AltimeterGaugeDisplayState extends State<AltimeterGaugeDisplay>
                 ),
               ),
               const SizedBox(width: 8),
-              Flexible(
+              Expanded(
                 child: _buildAltitudePill(
                   isDark: isDark,
                   icon: Icons.vertical_align_top_rounded,

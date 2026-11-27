@@ -125,25 +125,23 @@ class SpeedDisplay extends StatelessWidget {
 
         const SizedBox(height: 10),
 
-        // Bottom Telemetry Micro-Bar — Strictly single-line fixed-height Row (never wraps to 2 lines!)
+        // Bottom Telemetry Micro-Bar — 3 equal-width Expanded cells so pills NEVER shift horizontally or vertically!
         SizedBox(
           height: 32,
           child: Row(
-            mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              Flexible(
+              Expanded(
                 child: _buildTelemetryPill(
                   isDark: isDark,
                   icon: Icons.explore_rounded,
                   label: strings.compassLabel,
                   value: strings.formatHeadingCardinal(heading),
                   accentColor: const Color(0xFF38BDF8),
-                  minWidth: 96,
                 ),
               ),
               if (speedLimitInUnit != null && speedLimitInUnit! > 0) ...[
                 const SizedBox(width: 8),
-                Flexible(
+                Expanded(
                   child: _buildTelemetryPill(
                     isDark: isDark,
                     icon: Icons.speed_rounded,
@@ -151,19 +149,17 @@ class SpeedDisplay extends StatelessWidget {
                     value: '${speedLimitInUnit!.round()} ${unit.label}',
                     accentColor: isOverLimit ? const Color(0xFFFF3B5C) : const Color(0xFFF59E0B),
                     highlight: isOverLimit,
-                    minWidth: 102,
                   ),
                 ),
               ],
               const SizedBox(width: 8),
-              Flexible(
+              Expanded(
                 child: _buildTelemetryPill(
                   isDark: isDark,
                   icon: Icons.bolt_rounded,
                   label: strings.gForceLabel,
                   value: '${(accelerationMs2 / 9.81).abs().toStringAsFixed(2)} G',
                   accentColor: const Color(0xFF10B981),
-                  minWidth: 94,
                 ),
               ),
             ],
